@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Minimize2, User, Headphones, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Minimize2, Headphones, Loader2 } from 'lucide-react';
 import * as api from '../services/api';
 
 interface Message {
@@ -14,10 +14,10 @@ interface Message {
 }
 
 const getVisitorId = (): string => {
-  let id = localStorage.getItem('aura_visitor_id');
+  let id = localStorage.getItem('ge_visitor_id');
   if (!id) {
     id = 'visitor_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
-    localStorage.setItem('aura_visitor_id', id);
+    localStorage.setItem('ge_visitor_id', id);
   }
   return id;
 };
@@ -25,8 +25,8 @@ const getVisitorId = (): string => {
 const ChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
-  const [name, setName] = useState(localStorage.getItem('aura_visitor_name') || '');
-  const [email, setEmail] = useState(localStorage.getItem('aura_visitor_email') || '');
+  const [name, setName] = useState(localStorage.getItem('ge_visitor_name') || '');
+  const [email, setEmail] = useState(localStorage.getItem('ge_visitor_email') || '');
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -45,8 +45,8 @@ const ChatWidget: React.FC = () => {
   // Start or resume conversation
   const startChat = async () => {
     if (!name.trim()) return;
-    localStorage.setItem('aura_visitor_name', name.trim());
-    if (email.trim()) localStorage.setItem('aura_visitor_email', email.trim());
+    localStorage.setItem('ge_visitor_name', name.trim());
+    if (email.trim()) localStorage.setItem('ge_visitor_email', email.trim());
 
     setLoading(true);
     try {
@@ -69,7 +69,7 @@ const ChatWidget: React.FC = () => {
   // Auto-resume conversation on open
   useEffect(() => {
     if (isOpen && showIntro && name) {
-      const savedName = localStorage.getItem('aura_visitor_name');
+      const savedName = localStorage.getItem('ge_visitor_name');
       if (savedName) {
         startChat();
       }
@@ -161,11 +161,11 @@ const ChatWidget: React.FC = () => {
     const now = new Date();
     const diffMs = now.getTime() - d.getTime();
     const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffMins < 1) return "À l'instant";
+    if (diffMins < 60) return `il y a ${diffMins} min`;
     const diffHrs = Math.floor(diffMins / 60);
-    if (diffHrs < 24) return `${diffHrs}h ago`;
-    return d.toLocaleDateString();
+    if (diffHrs < 24) return `il y a ${diffHrs} h`;
+    return d.toLocaleDateString('fr-FR');
   };
 
   return (
@@ -186,10 +186,10 @@ const ChatWidget: React.FC = () => {
                   <Headphones size={18} className="text-white" />
                 </div>
                 <div>
-                  <p className="text-white font-semibold text-sm">Next Trace Logistics Support</p>
+                  <p className="text-white font-semibold text-sm">Support Global Express Logistics</p>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-                    <span className="text-gray-400 text-[11px]">We typically reply in minutes</span>
+                    <span className="text-gray-400 text-[11px]">Réponse généralement en quelques minutes</span>
                   </div>
                 </div>
               </div>
@@ -204,21 +204,21 @@ const ChatWidget: React.FC = () => {
                 <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center mb-4">
                   <MessageCircle size={28} className="text-blue-600" />
                 </div>
-                <h3 className="text-lg font-bold text-[#0a192f] mb-1">Hi there!</h3>
+                <h3 className="text-lg font-bold text-[#0a192f] mb-1">Bonjour !</h3>
                 <p className="text-gray-500 text-sm text-center mb-6">
-                  Have a question about your shipment or need help? Start a conversation with us.
+                  Une question sur votre expédition ou besoin d'aide ? Démarrez une conversation avec notre équipe.
                 </p>
                 <div className="w-full space-y-3">
                   <input
                     type="text"
-                    placeholder="Your name *"
+                    placeholder="Votre nom *"
                     value={name}
                     onChange={e => setName(e.target.value)}
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
                   />
                   <input
                     type="email"
-                    placeholder="Email (optional)"
+                    placeholder="E-mail (optionnel)"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
@@ -229,7 +229,7 @@ const ChatWidget: React.FC = () => {
                     className="w-full py-2.5 bg-[#0a192f] text-white font-medium rounded-lg hover:bg-[#112d57] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm"
                   >
                     {loading ? <Loader2 size={16} className="animate-spin" /> : <MessageCircle size={16} />}
-                    {loading ? 'Connecting...' : 'Start Chat'}
+                    {loading ? 'Connexion...' : 'Démarrer la discussion'}
                   </button>
                 </div>
               </div>
@@ -239,8 +239,8 @@ const ChatWidget: React.FC = () => {
                 <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-gray-50">
                   {messages.length === 0 && (
                     <div className="text-center text-gray-400 text-sm mt-8">
-                      <p className="font-medium text-gray-500">No messages yet</p>
-                      <p className="text-xs mt-1">Send a message to start the conversation</p>
+                      <p className="font-medium text-gray-500">Aucun message pour le moment</p>
+                      <p className="text-xs mt-1">Envoyez un message pour démarrer la conversation</p>
                     </div>
                   )}
                   {messages.map((msg) => (
@@ -248,7 +248,7 @@ const ChatWidget: React.FC = () => {
                       key={msg.id}
                       className={`flex ${msg.sender_type === 'visitor' ? 'justify-end' : 'justify-start'}`}
                     >
-                      <div className={`max-w-[80%] ${msg.sender_type === 'visitor' ? 'order-1' : 'order-1'}`}>
+                      <div className="max-w-[80%] order-1">
                         {msg.sender_type === 'admin' && (
                           <div className="flex items-center gap-1.5 mb-1">
                             <div className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center">
@@ -282,7 +282,7 @@ const ChatWidget: React.FC = () => {
                       value={input}
                       onChange={e => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
-                      placeholder="Type a message..."
+                      placeholder="Écrivez votre message..."
                       rows={1}
                       className="flex-1 resize-none px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none max-h-20"
                       style={{ minHeight: '40px' }}

@@ -138,19 +138,19 @@ function truckSegments(leg, fromHub, toHub, label, speedLabel) {
       distanceKm: Math.round(leg.distKm / shifts),
       durationHours: leg.hours / shifts,
       speedKmh: Math.round(leg.distKm / Math.max(leg.hours, 0.01)),
-      label: shifts > 1 ? `${label} (shift ${i + 1}/${shifts})` : label,
+      label: shifts > 1 ? `${label} (relais ${i + 1}/${shifts})` : label,
       icon: '🚛',
       approximate: !!leg.approximate || undefined,
       speedLabel,
     });
     if (i < shifts - 1) {
       stops.push({
-        name: 'Driver rest area',
+        name: 'Aire de repos chauffeur',
         coords: next.coords,
         type: 'rest',
         role: 'rest',
         waitHours: HANDLING.driverRest,
-        label: 'Mandatory driver rest break',
+        label: 'Pause de repos obligatoire du chauffeur',
         icon: '🛌',
         afterLocal: segments.length - 1,
       });
@@ -180,7 +180,7 @@ function summarise(plan) {
   const legs = [];
   plan.segments.forEach((seg) => {
     const last = legs[legs.length - 1];
-    const baseLabel = seg.label.replace(/ \(shift \d+\/\d+\)$/, '');
+    const baseLabel = seg.label.replace(/ \((?:shift|relais) \d+\/\d+\)$/, '');
     if (last && last.mode === 'truck' && seg.mode === 'road' && last.label === baseLabel) {
       last.distanceKm += seg.distanceKm;
       last.durationHours += seg.durationHours;
@@ -209,9 +209,9 @@ function summarise(plan) {
 }
 
 function portName(name) {
-  const clean = String(name || 'Seaport').replace(/^port of\s+/i, '').trim();
+  const clean = String(name || 'Port maritime').replace(/^port\s+(?:of|de|du|d')\s*/i, '').trim();
   const titled = clean.toLowerCase().replace(/(^|[\s-])(\w)/g, (m, sep, c) => sep + c.toUpperCase());
-  return `Port of ${titled}`;
+  return `Port de ${titled}`;
 }
 
 function airportHub(a) {
@@ -281,7 +281,7 @@ function flightBlock(start, end, vias, { airborneStart = false } = {}) {
     const dist = haversineKm(a.coords, b.coords);
     const overhead = i === 0 && airborneStart ? TAXI_CLIMB_DESCENT_H / 2 : TAXI_CLIMB_DESCENT_H;
     const hours = dist / SPEED.plane + overhead;
-    const legNo = points.length > 2 ? ` (leg ${i + 1}/${points.length - 1})` : '';
+    const legNo = points.length > 2 ? ` (tronçon ${i + 1}/${points.length - 1})` : '';
     segments.push({
       mode: 'air',
       coordinates: greatCircle(a.coords, b.coords),
@@ -290,7 +290,7 @@ function flightBlock(start, end, vias, { airborneStart = false } = {}) {
       distanceKm: Math.round(dist),
       durationHours: hours,
       speedKmh: SPEED.plane,
-      label: `Cargo flight${legNo}`,
+      label: `Vol cargo${legNo}`,
       icon: '✈️',
     });
     if (i < points.length - 2) {
@@ -302,7 +302,7 @@ function flightBlock(start, end, vias, { airborneStart = false } = {}) {
         role: 'transit',
         scheduled: !refuel,
         waitHours: HANDLING.transitLayover,
-        label: refuel ? 'Refuelling stop' : 'Scheduled transit layover',
+        label: refuel ? 'Escale technique (ravitaillement)' : 'Escale de transit programmée',
         icon: refuel ? '⛽' : '🔄',
         afterLocal: segments.length - 1,
       });
@@ -360,8 +360,8 @@ function seaLane(from, to) {
 async function planRoad(o, d, token) {
   const leg = await roadLeg(o.coords, d.coords, token, { maxApproxKm: 1500 });
   if (!leg) return null;
-  const plan = { id: 'road', planName: leg.distKm > 600 ? 'Road Freight (Long-Haul Truck)' : 'Road Freight', icon: '🚛', segments: [], stops: [], hubs: {} };
-  appendBlock(plan, truckSegments(leg, o, d, leg.distKm > 150 ? 'Long-haul truck' : 'Delivery truck'));
+  const plan = { id: 'road', planName: leg.distKm > 600 ? 'Fret routier (Poids lourd longue distance)' : 'Fret routier', icon: '🚛', segments: [], stops: [], hubs: {} };
+  appendBlock(plan, truckSegments(leg, o, d, leg.distKm > 150 ? 'Camion longue distance' : 'Camion de livraison'));
   return summarise(plan);
 }
 
@@ -375,19 +375,19 @@ async function planAir(o, d, token, vias = []) {
   const [first, last] = await Promise.all([roadLeg(o.coords, oHub.coords, token), roadLeg(dHub.coords, d.coords, token)]);
   if (!first || !last) return null;
 
-  const plan = { id: 'air', planName: 'Air Freight', icon: '✈️', segments: [], stops: [], hubs: { origin: oHub, destination: dHub } };
-  appendBlock(plan, truckSegments(first, o, oHub, `Truck to ${oa.iata || 'airport'}`));
-  addStopAfterLast(plan, { name: oHub.name, coords: oHub.coords, type: 'airport', role: 'origin_hub', waitHours: HANDLING.airportDeparture, label: 'Cargo screening & aircraft loading', icon: '🛫' });
+  const plan = { id: 'air', planName: 'Fret aérien', icon: '✈️', segments: [], stops: [], hubs: { origin: oHub, destination: dHub } };
+  appendBlock(plan, truckSegments(first, o, oHub, `Camion vers ${oa.iata || 'l’aéroport'}`));
+  addStopAfterLast(plan, { name: oHub.name, coords: oHub.coords, type: 'airport', role: 'origin_hub', waitHours: HANDLING.airportDeparture, label: 'Contrôle du fret et chargement avion', icon: '🛫' });
 
   const ordered = [...vias]
     .map((v) => ({ ...v, t: alongTrack(oHub.coords, dHub.coords, v.coords) }))
     .sort((a, b) => a.t - b.t);
   const flights = flightBlock(oHub, dHub, ordered);
   appendBlock(plan, flights);
-  if (flights.stops.length) plan.planName = 'Air Freight (with transit)';
+  if (flights.stops.length) plan.planName = 'Fret aérien (avec escale)';
 
-  addStopAfterLast(plan, { name: dHub.name, coords: dHub.coords, type: 'airport', role: 'dest_hub', waitHours: HANDLING.airportArrival, label: 'Import customs & cargo unloading', icon: '🛬' });
-  appendBlock(plan, truckSegments(last, dHub, d, 'Last-mile delivery truck'));
+  addStopAfterLast(plan, { name: dHub.name, coords: dHub.coords, type: 'airport', role: 'dest_hub', waitHours: HANDLING.airportArrival, label: 'Dédouanement import et déchargement', icon: '🛬' });
+  appendBlock(plan, truckSegments(last, dHub, d, 'Camion de livraison finale'));
   return summarise(plan);
 }
 
@@ -409,9 +409,9 @@ async function planSea(o, d, token) {
   ]);
   if (!first || !last) return null;
 
-  const plan = { id: 'sea', planName: 'Ocean Freight', icon: '🚢', segments: [], stops: [], hubs: { origin: oHub, destination: dHub } };
-  appendBlock(plan, truckSegments(first, o, oHub, 'Truck to port'));
-  addStopAfterLast(plan, { name: oHub.name, coords: oHub.coords, type: 'seaport', role: 'origin_hub', waitHours: HANDLING.seaportDeparture, label: 'Export customs & container loading', icon: '🏗️' });
+  const plan = { id: 'sea', planName: 'Fret maritime', icon: '🚢', segments: [], stops: [], hubs: { origin: oHub, destination: dHub } };
+  appendBlock(plan, truckSegments(first, o, oHub, 'Camion vers le port'));
+  addStopAfterLast(plan, { name: oHub.name, coords: oHub.coords, type: 'seaport', role: 'origin_hub', waitHours: HANDLING.seaportDeparture, label: 'Douane export et chargement conteneur', icon: '🏗️' });
   plan.segments.push({
     mode: 'sea',
     coordinates: lane.coords,
@@ -420,11 +420,11 @@ async function planSea(o, d, token) {
     distanceKm: Math.round(lane.distKm),
     durationHours: lane.distKm / SPEED.ship,
     speedKmh: SPEED.ship,
-    label: 'Container vessel',
+    label: 'Navire porte-conteneurs',
     icon: '🚢',
   });
-  addStopAfterLast(plan, { name: dHub.name, coords: dHub.coords, type: 'seaport', role: 'dest_hub', waitHours: HANDLING.seaportArrival, label: 'Berthing, unloading & import customs', icon: '🏗️' });
-  appendBlock(plan, truckSegments(last, dHub, d, 'Last-mile delivery truck'));
+  addStopAfterLast(plan, { name: dHub.name, coords: dHub.coords, type: 'seaport', role: 'dest_hub', waitHours: HANDLING.seaportArrival, label: 'Accostage, déchargement et douane import', icon: '🏗️' });
+  appendBlock(plan, truckSegments(last, dHub, d, 'Camion de livraison finale'));
   return summarise(plan);
 }
 
@@ -447,7 +447,7 @@ async function buildPlans(origin, destination, { token, vias = [], cargoType } =
   ]);
 
   const plans = [road, air, sea].filter(Boolean);
-  const pick = cargoType === 'Live Animals'
+  const pick = (cargoType === 'Live Animals' || cargoType === 'Animaux vivants')
     ? (air || road)
     : straight < 500 ? (road || air) : (air || road || sea);
   if (pick) pick.isRecommended = true;
@@ -476,13 +476,13 @@ function rerouteAir(plan, timeline, elapsed, vias, divertTo = null) {
   const originIdx = stops.findIndex((s) => s.role === 'origin_hub' && (s.type === 'airport'));
   const destIdx = stops.findIndex((s) => s.role === 'dest_hub' && (s.type === 'airport'));
   if (originIdx === -1 || destIdx === -1) {
-    const err = new Error('This shipment is not travelling by air.');
+    const err = new Error('Cette expédition ne voyage pas par voie aérienne.');
     err.status = 400;
     throw err;
   }
   const destPhase = phases.find((p) => p.type === 'stop' && p.index === destIdx);
   if (elapsed >= destPhase.startHours) {
-    const err = new Error('The aircraft has already landed at the destination airport.');
+    const err = new Error('L’appareil a déjà atterri à l’aéroport de destination.');
     err.status = 400;
     throw err;
   }
@@ -500,7 +500,7 @@ function rerouteAir(plan, timeline, elapsed, vias, divertTo = null) {
 
     if (p.type === 'hold') {
       // Waiting time becomes an explicit processing stop before the first leg.
-      out.stops.push({ name: segments[0].from.name, coords: segments[0].from.coords, type: 'facility', role: 'processing', waitHours: p.durationHours, label: 'Processing at origin facility', icon: '🏭', afterSegment: -1 });
+      out.stops.push({ name: segments[0].from.name, coords: segments[0].from.coords, type: 'facility', role: 'processing', waitHours: p.durationHours, label: 'Traitement au centre d’origine', icon: '🏭', afterSegment: -1 });
       continue;
     }
 
@@ -523,7 +523,7 @@ function rerouteAir(plan, timeline, elapsed, vias, divertTo = null) {
       const f = p.durationHours > 0 ? (elapsed - p.startHours) / p.durationHours : 0;
       const coords = sliceLine(seg.coordinates, 0, f);
       const here = coords[coords.length - 1];
-      const hereHub = { name: 'In flight', coords: [round(here[0], 5), round(here[1], 5)] };
+      const hereHub = { name: 'En vol', coords: [round(here[0], 5), round(here[1], 5)] };
       out.segments.push({ ...seg, coordinates: coords, to: hereHub, durationHours: elapsed - p.startHours, distanceKm: Math.round(seg.distanceKm * f) });
       anchor = hereHub;
       airborne = true;
@@ -574,13 +574,13 @@ function rerouteAir(plan, timeline, elapsed, vias, divertTo = null) {
 // there. Air and sea legs cannot be stopped this way — only road.
 
 const ROAD_STOP_PRESETS = {
-  rest: { label: 'Scheduled rest stop', icon: '🛌' },
-  fuel: { label: 'Refuelling stop', icon: '⛽' },
-  parking: { label: 'Parking / holding bay', icon: '🅿️' },
-  roadside: { label: 'Roadside stop', icon: '🛑' },
-  checkpoint: { label: 'Checkpoint / weighbridge', icon: '🚧' },
-  delivery: { label: 'Intermediate drop-off', icon: '📦' },
-  meal: { label: 'Driver break', icon: '☕' },
+  rest: { label: 'Aire de repos programmée', icon: '🛌' },
+  fuel: { label: 'Arrêt ravitaillement', icon: '⛽' },
+  parking: { label: 'Stationnement / attente', icon: '🅿️' },
+  roadside: { label: 'Arrêt routier', icon: '🛑' },
+  checkpoint: { label: 'Point de contrôle / pesée', icon: '🚧' },
+  delivery: { label: 'Dépôt intermédiaire', icon: '📦' },
+  meal: { label: 'Pause chauffeur', icon: '☕' },
 };
 
 /** Point on a polyline closest to `target`, with its distance along the line. */
@@ -626,13 +626,13 @@ function addRoadStop(plan, timeline, elapsed, target, opts = {}) {
   let fraction;
   if (target.atHours != null) {
     const at = elapsed + Number(target.atHours);
-    if (!(at > elapsed)) fail('Choose a time in the future.');
-    if (at >= timeline.totalHours) fail('That is after the shipment arrives — pick an earlier time.');
+    if (!(at > elapsed)) fail('Choisissez un horaire dans le futur.');
+    if (at >= timeline.totalHours) fail('Cet horaire dépasse l’arrivée prévue — choisissez un moment plus tôt.');
     phase = timeline.phases.find((p) => at >= p.startHours && at < p.endHours);
-    if (!phase) fail('Nothing is scheduled at that time.');
-    if (phase.type !== 'move') fail('The shipment is already stopped at that time — pick another moment.');
+    if (!phase) fail('Rien n’est programmé à ce moment.');
+    if (phase.type !== 'move') fail('L’expédition est déjà à l’arrêt à ce moment — choisissez un autre créneau.');
     if (plan.segments[phase.index].mode !== 'road') {
-      fail(`At that time the shipment is ${plan.segments[phase.index].mode === 'air' ? 'in the air' : 'at sea'}. Road stops are only possible on truck legs.`);
+      fail(`À ce moment, l’expédition est ${plan.segments[phase.index].mode === 'air' ? 'en vol' : 'en mer'}. Les arrêts routiers ne sont possibles que sur les trajets en camion.`);
     }
     fraction = phase.durationHours > 0 ? (at - phase.startHours) / phase.durationHours : 0;
   } else {
@@ -645,12 +645,12 @@ function addRoadStop(plan, timeline, elapsed, target, opts = {}) {
       if (!hit) return;
       if (!best || hit.distanceKm < best.hit.distanceKm) best = { p, hit };
     });
-    if (!best) fail('This shipment has no upcoming road legs to stop on.');
-    if (best.hit.distanceKm > 25) fail(`That place is ${Math.round(best.hit.distanceKm)} km from the route — pick somewhere along it.`);
+    if (!best) fail('Cette expédition n’a plus de trajet routier à venir pour y insérer un arrêt.');
+    if (best.hit.distanceKm > 25) fail(`Ce lieu se trouve à ${Math.round(best.hit.distanceKm)} km de l’itinéraire — choisissez un point le long du trajet.`);
     phase = best.p;
     fraction = best.hit.fraction;
     const atHours = phase.startHours + fraction * phase.durationHours;
-    if (atHours <= elapsed) fail('The shipment has already passed that point.');
+    if (atHours <= elapsed) fail('L’expédition a déjà dépassé ce point.');
   }
 
   const segIndex = phase.index;
@@ -659,7 +659,7 @@ function addRoadStop(plan, timeline, elapsed, target, opts = {}) {
   const firstCoords = sliceLine(seg.coordinates, 0, f);
   const secondCoords = sliceLine(seg.coordinates, f, 1);
   const point = firstCoords[firstCoords.length - 1];
-  const name = String(opts.name || '').trim() || `${preset.label} near ${point[1].toFixed(2)}, ${round(wrapLng(point[0]), 2)}`;
+  const name = String(opts.name || '').trim() || `${preset.label} près de ${point[1].toFixed(2)}, ${round(wrapLng(point[0]), 2)}`;
   const stopPoint = { name, coords: [round(point[0], 5), round(point[1], 5)] };
 
   const segments = plan.segments.map((s, i) => (i === segIndex
@@ -702,7 +702,7 @@ function addRoadStop(plan, timeline, elapsed, target, opts = {}) {
 function removeRoadStop(plan, stopId) {
   const idx = plan.stops.findIndex((s) => s.role === 'scheduled_road' && (s.id === stopId || String(s.afterSegment) === String(stopId)));
   if (idx === -1) {
-    const e = new Error('Scheduled stop not found.');
+    const e = new Error('Arrêt programmé introuvable.');
     e.status = 404;
     throw e;
   }

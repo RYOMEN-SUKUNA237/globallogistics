@@ -12,9 +12,9 @@ interface Props {
 }
 
 const fmt = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  new Date(ms).toLocaleString('fr-FR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-/** Step-by-step journey: every leg and hub stop with its status and time. */
+/** Étape par étape du trajet : chaque segment et chaque escale avec son statut et horaire. */
 const JourneyTimeline: React.FC<Props> = ({ live, paused, started, nowMs }) => {
   const rows = phaseRows(live.plan, live.tl);
   const at = (h: number) => nowMs + (h - live.elapsed) * 3.6e6;
@@ -26,10 +26,10 @@ const JourneyTimeline: React.FC<Props> = ({ live, paused, started, nowMs }) => {
         const current = started && !done && live.elapsed >= row.startHours;
         const duration = row.endHours - row.startHours;
         let when: string;
-        if (!started) when = `+${formatHours(row.startHours)} after pickup`;
-        else if (done) when = `Done · ${fmt(at(row.endHours))}`;
-        else if (current) when = paused ? 'On hold here' : `Now · ${formatHours(row.endHours - live.elapsed)} left`;
-        else when = paused ? `${formatHours(row.startHours - live.elapsed)} after resume` : `From ${fmt(at(row.startHours))}`;
+        if (!started) when = `+${formatHours(row.startHours)} après l'enlèvement`;
+        else if (done) when = `Terminé · ${fmt(at(row.endHours))}`;
+        else if (current) when = paused ? 'En attente ici' : `En cours · ${formatHours(row.endHours - live.elapsed)} restant`;
+        else when = paused ? `${formatHours(row.startHours - live.elapsed)} après la reprise` : `À partir du ${fmt(at(row.startHours))}`;
 
         return (
           <li key={row.key} className="flex gap-3 pb-3 last:pb-0">

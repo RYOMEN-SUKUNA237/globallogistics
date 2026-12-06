@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  FileText, Search, Filter, RefreshCw, ChevronDown, X, Clock, CheckCircle,
+  FileText, Search, Filter, RefreshCw, X, CheckCircle,
   XCircle, Eye, Trash2, Send, Mail, Phone, Building2, User, MessageSquare,
-  AlertCircle, Loader2, ArrowRight, Tag, Calendar, StickyNote, Plane, Ship,
+  AlertCircle, Loader2, Tag, StickyNote, Plane, Ship,
   Truck, Package, Warehouse, Box, PawPrint
 } from 'lucide-react';
 import { quotes } from '../../services/api';
@@ -35,15 +35,23 @@ interface QuoteStats {
 }
 
 const statusConfig: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
-  new: { label: 'New', color: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', icon: <AlertCircle className="w-3.5 h-3.5" /> },
-  reviewing: { label: 'Reviewing', color: 'text-yellow-700', bg: 'bg-yellow-50 border-yellow-200', icon: <Eye className="w-3.5 h-3.5" /> },
-  quoted: { label: 'Quoted', color: 'text-purple-700', bg: 'bg-purple-50 border-purple-200', icon: <Send className="w-3.5 h-3.5" /> },
-  accepted: { label: 'Accepted', color: 'text-green-700', bg: 'bg-green-50 border-green-200', icon: <CheckCircle className="w-3.5 h-3.5" /> },
-  rejected: { label: 'Rejected', color: 'text-red-700', bg: 'bg-red-50 border-red-200', icon: <XCircle className="w-3.5 h-3.5" /> },
-  closed: { label: 'Closed', color: 'text-gray-700', bg: 'bg-gray-50 border-gray-200', icon: <X className="w-3.5 h-3.5" /> },
+  new: { label: 'Nouveau', color: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', icon: <AlertCircle className="w-3.5 h-3.5" /> },
+  reviewing: { label: 'En étude', color: 'text-yellow-700', bg: 'bg-yellow-50 border-yellow-200', icon: <Eye className="w-3.5 h-3.5" /> },
+  quoted: { label: 'Devis envoyé', color: 'text-purple-700', bg: 'bg-purple-50 border-purple-200', icon: <Send className="w-3.5 h-3.5" /> },
+  accepted: { label: 'Accepté', color: 'text-green-700', bg: 'bg-green-50 border-green-200', icon: <CheckCircle className="w-3.5 h-3.5" /> },
+  rejected: { label: 'Refusé', color: 'text-red-700', bg: 'bg-red-50 border-red-200', icon: <XCircle className="w-3.5 h-3.5" /> },
+  closed: { label: 'Clôturé', color: 'text-gray-700', bg: 'bg-gray-50 border-gray-200', icon: <X className="w-3.5 h-3.5" /> },
 };
 
 const serviceIcons: Record<string, React.ReactNode> = {
+  'Fret aérien': <Plane className="w-4 h-4" />,
+  'Fret maritime': <Ship className="w-4 h-4" />,
+  'Transport terrestre': <Truck className="w-4 h-4" />,
+  'Courrier express': <Package className="w-4 h-4" />,
+  'Entreposage et distribution': <Warehouse className="w-4 h-4" />,
+  'Fret spécialisé': <Box className="w-4 h-4" />,
+  "Transport d'animaux": <PawPrint className="w-4 h-4" />,
+  // Compatibilité avec les anciens libellés
   'Air Freight': <Plane className="w-4 h-4" />,
   'Ocean Freight': <Ship className="w-4 h-4" />,
   'Land Transport': <Truck className="w-4 h-4" />,
@@ -52,6 +60,16 @@ const serviceIcons: Record<string, React.ReactNode> = {
   'Specialized Cargo': <Box className="w-4 h-4" />,
   'Animal & Pet Transport': <PawPrint className="w-4 h-4" />,
 };
+
+const FRENCH_SERVICES = [
+  'Fret aérien',
+  'Fret maritime',
+  'Transport terrestre',
+  'Courrier express',
+  'Entreposage et distribution',
+  'Fret spécialisé',
+  "Transport d'animaux",
+];
 
 const QuotesPage: React.FC = () => {
   const [quoteList, setQuoteList] = useState<Quote[]>([]);
@@ -80,7 +98,7 @@ const QuotesPage: React.FC = () => {
       setStats(statsRes.stats || null);
       setError('');
     } catch (err: any) {
-      setError(err.message || 'Failed to load quote requests.');
+      setError(err.message || 'Échec du chargement des demandes de devis.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -101,7 +119,7 @@ const QuotesPage: React.FC = () => {
         setSelectedQuote(res.quote);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to update the status.');
+      setError(err.message || 'Échec de la mise à jour du statut.');
     } finally {
       setSaving(false);
     }
@@ -116,21 +134,21 @@ const QuotesPage: React.FC = () => {
       const res = await quotes.adminGet(selectedQuote.id);
       setSelectedQuote(res.quote);
     } catch (err: any) {
-      setError(err.message || 'Failed to save the notes.');
+      setError(err.message || "Échec de l'enregistrement des notes.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this quote request?')) return;
+    if (!confirm('Voulez-vous vraiment supprimer cette demande de devis ?')) return;
     try {
       await quotes.adminDelete(id);
       setShowDetail(false);
       setSelectedQuote(null);
       await fetchQuotes();
     } catch (err: any) {
-      setError(err.message || 'Failed to delete the quote.');
+      setError(err.message || 'Échec de la suppression du devis.');
     }
   };
 
@@ -142,54 +160,52 @@ const QuotesPage: React.FC = () => {
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString('fr-FR', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
   const timeAgo = (dateStr: string) => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
+    if (mins < 1) return "à l'instant";
+    if (mins < 60) return `il y a ${mins} min`;
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
+    if (hrs < 24) return `il y a ${hrs} h`;
     const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
+    return `il y a ${days} j`;
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#0a192f]">Quote Requests</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and process incoming quote requests from service pages</p>
+          <h1 className="text-2xl font-bold text-[#0a192f]">Demandes de devis</h1>
+          <p className="text-sm text-gray-500 mt-1">Gérez et traitez les demandes de devis reçues depuis le site</p>
         </div>
         <button
           onClick={fetchQuotes}
           className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
         >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Actualiser
         </button>
       </div>
 
       {error && (
         <div className="flex items-center justify-between bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg">
           {error}
-          <button onClick={() => setError('')} aria-label="Dismiss"><X className="w-4 h-4" /></button>
+          <button onClick={() => setError('')} aria-label="Fermer"><X className="w-4 h-4" /></button>
         </div>
       )}
 
-      {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {[
             { label: 'Total', value: stats.total, color: 'bg-gray-50 border-gray-200 text-gray-700' },
-            { label: 'New', value: stats.new_count, color: 'bg-blue-50 border-blue-200 text-blue-700' },
-            { label: 'Reviewing', value: stats.reviewing_count, color: 'bg-yellow-50 border-yellow-200 text-yellow-700' },
-            { label: 'Quoted', value: stats.quoted_count, color: 'bg-purple-50 border-purple-200 text-purple-700' },
-            { label: 'Accepted', value: stats.accepted_count, color: 'bg-green-50 border-green-200 text-green-700' },
-            { label: 'Rejected', value: stats.rejected_count, color: 'bg-red-50 border-red-200 text-red-700' },
-            { label: 'Closed', value: stats.closed_count, color: 'bg-gray-50 border-gray-200 text-gray-600' },
+            { label: 'Nouveaux', value: stats.new_count, color: 'bg-blue-50 border-blue-200 text-blue-700' },
+            { label: 'En étude', value: stats.reviewing_count, color: 'bg-yellow-50 border-yellow-200 text-yellow-700' },
+            { label: 'Devis envoyé', value: stats.quoted_count, color: 'bg-purple-50 border-purple-200 text-purple-700' },
+            { label: 'Acceptés', value: stats.accepted_count, color: 'bg-green-50 border-green-200 text-green-700' },
+            { label: 'Refusés', value: stats.rejected_count, color: 'bg-red-50 border-red-200 text-red-700' },
+            { label: 'Clôturés', value: stats.closed_count, color: 'bg-gray-50 border-gray-200 text-gray-600' },
           ].map((s) => (
             <div key={s.label} className={`p-3 rounded-lg border ${s.color} text-center`}>
               <p className="text-2xl font-bold">{s.value}</p>
@@ -206,7 +222,7 @@ const QuotesPage: React.FC = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
-              placeholder="Search by name, email, or company..."
+              placeholder="Rechercher par nom, e-mail ou entreprise..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
@@ -218,7 +234,7 @@ const QuotesPage: React.FC = () => {
               showFilters || filterStatus || filterService ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
             }`}
           >
-            <Filter className="w-4 h-4" /> Filters
+            <Filter className="w-4 h-4" /> Filtres
             {(filterStatus || filterService) && (
               <span className="w-5 h-5 bg-blue-600 text-white text-xs rounded-full flex items-center justify-center">
                 {(filterStatus ? 1 : 0) + (filterService ? 1 : 0)}
@@ -238,27 +254,27 @@ const QuotesPage: React.FC = () => {
             >
               <div className="flex flex-wrap gap-3 mt-3 pt-3 border-t border-gray-100">
                 <div className="min-w-[180px]">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Status</label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">Statut</label>
                   <select
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">All Statuses</option>
+                    <option value="">Tous les statuts</option>
                     {Object.entries(statusConfig).map(([key, cfg]) => (
                       <option key={key} value={key}>{cfg.label}</option>
                     ))}
                   </select>
                 </div>
                 <div className="min-w-[200px]">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Service Type</label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">Type de service</label>
                   <select
                     value={filterService}
                     onChange={(e) => setFilterService(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">All Services</option>
-                    {Object.keys(serviceIcons).map((svc) => (
+                    <option value="">Tous les services</option>
+                    {FRENCH_SERVICES.map((svc) => (
                       <option key={svc} value={svc}>{svc}</option>
                     ))}
                   </select>
@@ -269,7 +285,7 @@ const QuotesPage: React.FC = () => {
                       onClick={() => { setFilterStatus(''); setFilterService(''); }}
                       className="px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                     >
-                      Clear Filters
+                      Réinitialiser les filtres
                     </button>
                   </div>
                 )}
@@ -288,8 +304,8 @@ const QuotesPage: React.FC = () => {
         ) : quoteList.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <FileText className="w-12 h-12 text-gray-300 mb-3" />
-            <p className="text-gray-500 font-medium">No quote requests found</p>
-            <p className="text-sm text-gray-400 mt-1">Quote requests from service pages will appear here</p>
+            <p className="text-gray-500 font-medium">Aucune demande de devis trouvée</p>
+            <p className="text-sm text-gray-400 mt-1">Les demandes soumises depuis les pages de services apparaîtront ici</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -298,8 +314,8 @@ const QuotesPage: React.FC = () => {
                 <tr className="bg-gray-50 border-b border-gray-200">
                   <th className="text-left px-4 py-3 font-semibold text-gray-600">Contact</th>
                   <th className="text-left px-4 py-3 font-semibold text-gray-600">Service</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Submitted</th>
+                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Statut</th>
+                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Reçue</th>
                   <th className="text-right px-4 py-3 font-semibold text-gray-600">Actions</th>
                 </tr>
               </thead>
@@ -373,10 +389,9 @@ const QuotesPage: React.FC = () => {
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               className="fixed right-0 top-0 h-full w-full max-w-lg bg-white shadow-2xl z-50 flex flex-col overflow-hidden"
             >
-              {/* Drawer Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                 <div>
-                  <h2 className="text-lg font-bold text-[#0a192f]">Quote #{selectedQuote.id}</h2>
+                  <h2 className="text-lg font-bold text-[#0a192f]">Devis #{selectedQuote.id}</h2>
                   <p className="text-xs text-gray-500">{formatDate(selectedQuote.created_at)}</p>
                 </div>
                 <button
@@ -387,9 +402,7 @@ const QuotesPage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Drawer Content */}
               <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                {/* Status Badge */}
                 <div className="flex items-center justify-between">
                   <div>
                     {(() => {
@@ -407,10 +420,9 @@ const QuotesPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Contact Info */}
                 <div className="bg-gray-50 rounded-lg p-4 space-y-3">
                   <h3 className="text-sm font-semibold text-[#0a192f] flex items-center gap-2">
-                    <User className="w-4 h-4" /> Contact Information
+                    <User className="w-4 h-4" /> Coordonnées
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="flex items-center gap-2.5">
@@ -418,7 +430,7 @@ const QuotesPage: React.FC = () => {
                         <User className="w-3.5 h-3.5 text-blue-600" />
                       </div>
                       <div>
-                        <p className="text-xs text-gray-400">Name</p>
+                        <p className="text-xs text-gray-400">Nom</p>
                         <p className="text-sm font-medium text-[#0a192f]">{selectedQuote.full_name}</p>
                       </div>
                     </div>
@@ -427,7 +439,7 @@ const QuotesPage: React.FC = () => {
                         <Mail className="w-3.5 h-3.5 text-blue-600" />
                       </div>
                       <div>
-                        <p className="text-xs text-gray-400">Email</p>
+                        <p className="text-xs text-gray-400">E-mail</p>
                         <p className="text-sm font-medium text-[#0a192f] truncate">{selectedQuote.email}</p>
                       </div>
                     </div>
@@ -437,7 +449,7 @@ const QuotesPage: React.FC = () => {
                           <Building2 className="w-3.5 h-3.5 text-blue-600" />
                         </div>
                         <div>
-                          <p className="text-xs text-gray-400">Company</p>
+                          <p className="text-xs text-gray-400">Entreprise</p>
                           <p className="text-sm font-medium text-[#0a192f]">{selectedQuote.company}</p>
                         </div>
                       </div>
@@ -448,7 +460,7 @@ const QuotesPage: React.FC = () => {
                           <Phone className="w-3.5 h-3.5 text-blue-600" />
                         </div>
                         <div>
-                          <p className="text-xs text-gray-400">Phone</p>
+                          <p className="text-xs text-gray-400">Téléphone</p>
                           <p className="text-sm font-medium text-[#0a192f]">{selectedQuote.phone}</p>
                         </div>
                       </div>
@@ -456,11 +468,10 @@ const QuotesPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Shipment Details */}
                 {selectedQuote.details && (
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold text-[#0a192f] flex items-center gap-2">
-                      <MessageSquare className="w-4 h-4" /> Shipment Details
+                      <MessageSquare className="w-4 h-4" /> Détails de l'expédition
                     </h3>
                     <div className="bg-blue-50 border border-blue-100 rounded-lg p-4">
                       <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{selectedQuote.details}</p>
@@ -468,10 +479,9 @@ const QuotesPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Update Status */}
                 <div className="space-y-2">
                   <h3 className="text-sm font-semibold text-[#0a192f] flex items-center gap-2">
-                    <Tag className="w-4 h-4" /> Update Status
+                    <Tag className="w-4 h-4" /> Mettre à jour le statut
                   </h3>
                   <div className="grid grid-cols-3 gap-2">
                     {Object.entries(statusConfig).map(([key, cfg]) => (
@@ -491,16 +501,15 @@ const QuotesPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Admin Notes */}
                 <div className="space-y-2">
                   <h3 className="text-sm font-semibold text-[#0a192f] flex items-center gap-2">
-                    <StickyNote className="w-4 h-4" /> Admin Notes
+                    <StickyNote className="w-4 h-4" /> Notes internes
                   </h3>
                   <textarea
                     rows={4}
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
-                    placeholder="Add internal notes about this quote request..."
+                    placeholder="Ajoutez des notes internes concernant cette demande..."
                     className="w-full px-4 py-3 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none"
                   />
                   <button
@@ -509,14 +518,13 @@ const QuotesPage: React.FC = () => {
                     className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#0a192f] text-white rounded-lg hover:bg-[#112d57] transition-colors disabled:opacity-50"
                   >
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                    Save Notes
+                    Enregistrer les notes
                   </button>
                 </div>
 
-                {/* Processing Info */}
                 {selectedQuote.processed_by && (
                   <div className="bg-green-50 border border-green-100 rounded-lg p-4 space-y-1">
-                    <p className="text-xs text-green-600 font-medium">Processed by {selectedQuote.processed_by}</p>
+                    <p className="text-xs text-green-600 font-medium">Traité par {selectedQuote.processed_by}</p>
                     {selectedQuote.processed_at && (
                       <p className="text-xs text-green-500">{formatDate(selectedQuote.processed_at)}</p>
                     )}
@@ -524,19 +532,18 @@ const QuotesPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Drawer Footer */}
               <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50 flex-shrink-0">
                 <button
                   onClick={() => handleDelete(selectedQuote.id)}
                   className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                 >
-                  <Trash2 className="w-4 h-4" /> Delete
+                  <Trash2 className="w-4 h-4" /> Supprimer
                 </button>
                 <a
-                  href={`mailto:${selectedQuote.email}?subject=Re: ${selectedQuote.service_type} Quote Request&body=Dear ${selectedQuote.full_name},%0D%0A%0D%0AThank you for your interest in our ${selectedQuote.service_type} services.%0D%0A%0D%0A`}
+                  href={`mailto:${selectedQuote.email}?subject=Re : Demande de devis ${selectedQuote.service_type}&body=Bonjour ${selectedQuote.full_name},%0D%0A%0D%0ANous vous remercions pour votre demande concernant nos services de ${selectedQuote.service_type}.%0D%0A%0D%0A`}
                   className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-colors"
                 >
-                  <Mail className="w-4 h-4" /> Reply via Email
+                  <Mail className="w-4 h-4" /> Répondre par e-mail
                 </a>
               </div>
             </motion.div>

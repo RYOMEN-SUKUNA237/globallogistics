@@ -91,7 +91,7 @@ const PlaceInput: React.FC<Props> = ({ label, placeholder, value, text, onTextCh
           onChange={(e) => onTextChange(e.target.value)}
           onFocus={() => { if (suggestions.length > 0) setOpen(true); }}
           onKeyDown={onKeyDown}
-          placeholder={MAPBOX_TOKEN ? placeholder : 'Map search unavailable (no Mapbox token)'}
+          placeholder={MAPBOX_TOKEN ? placeholder : 'Recherche cartographique indisponible (aucun jeton Mapbox)'}
           className={`w-full ${pad} pr-8 border rounded-lg outline-none focus:border-[#0a192f] focus:ring-1 focus:ring-[#0a192f] disabled:bg-gray-50 ${value && value.name === text ? 'border-green-300' : 'border-gray-200'}`}
         />
         {loading

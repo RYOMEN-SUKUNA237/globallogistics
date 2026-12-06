@@ -119,6 +119,33 @@ export interface Shipment {
 
 export type AdminPage = 'overview' | 'couriers' | 'customers' | 'shipments' | 'track-map' | 'messages' | 'quotes' | 'reviews' | 'emails' | 'settings';
 
+export const CARGO_TYPE_LABELS: Record<string, string> = {
+  General: 'Général',
+  Electronics: 'Électronique',
+  Pharmaceuticals: 'Produits pharmaceutiques',
+  Perishables: 'Denrées périssables',
+  'Auto Parts': 'Pièces automobiles',
+  Documents: 'Documents',
+  Fragile: 'Fragile',
+  Hazardous: 'Matières dangereuses',
+  'Live Animals': 'Animaux vivants',
+};
+
+export const COURIER_STATUS_LABELS: Record<Courier['status'], string> = {
+  active: 'Actif',
+  'on-delivery': 'En livraison',
+  'on-break': 'En pause',
+  inactive: 'Inactif',
+};
+
+export const VEHICLE_TYPE_LABELS: Record<Courier['vehicleType'], string> = {
+  motorcycle: 'Moto',
+  bicycle: 'Vélo',
+  car: 'Voiture',
+  van: 'Utilitaire',
+  truck: 'Camion',
+};
+
 /** Map an API shipment row to the admin list model. */
 export function toShipment(s: ShipmentRecord, courierNames: Record<string, string>): Shipment {
   return {
@@ -130,8 +157,8 @@ export function toShipment(s: ShipmentRecord, courierNames: Record<string, strin
     destination: s.destination,
     status: s.status,
     courierId: s.courier_id,
-    courierName: s.courier_id ? (courierNames[s.courier_id] || 'Unknown') : 'Unassigned',
-    weight: s.weight || 'N/A',
+    courierName: s.courier_id ? (courierNames[s.courier_id] || 'Inconnu') : 'Non assigné',
+    weight: s.weight || 'N/D',
     type: s.cargo_type || 'General',
     createdAt: s.created_at?.split('T')[0] || s.created_at,
     estimatedDelivery: s.estimated_delivery || '',
@@ -160,20 +187,20 @@ export function petDetailsOf(s: ShipmentRecord): PetDetails | null {
 }
 
 export const STATUS_LABELS: Record<ShipmentStatus, string> = {
-  'pending': 'Pending',
-  'picked-up': 'Picked Up',
-  'in-transit': 'In Transit',
-  'out-for-delivery': 'Out for Delivery',
-  'delivered': 'Delivered',
-  'returned': 'Returned',
-  'paused': 'On Hold',
+  'pending': 'En attente',
+  'picked-up': 'Pris en charge',
+  'in-transit': 'En transit',
+  'out-for-delivery': 'En livraison',
+  'delivered': 'Livré',
+  'returned': 'Retourné',
+  'paused': 'En pause',
 };
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—';
   const d = new Date(String(value).includes('T') ? String(value) : `${value}T00:00:00Z`);
   if (isNaN(d.getTime())) return String(value);
-  return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return d.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /** Value for <input type="datetime-local"> in the browser's timezone. */

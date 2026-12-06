@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Loader2, Navigation, Trash2, AlertTriangle } from 'lucide-react';
 import * as api from '../../../services/api';
-import { Courier, PetDetails } from '../types';
+import { Courier, PetDetails, CARGO_TYPE_LABELS } from '../types';
 import { MAPBOX_TOKEN, geocodeAddress } from '../../../utils/mapbox';
 import { PlanSegment, PlanStop, formatHours, unwrapLine } from '../../../utils/shipmentTimeline';
 import PlaceInput, { Place } from './PlaceInput';
@@ -51,7 +51,7 @@ const emptyPet: PetDetails = {
 const input = 'w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-[#0a192f] focus:ring-1 focus:ring-[#0a192f] outline-none';
 const labelCls = 'block text-[11px] font-medium text-gray-500 mb-1 uppercase tracking-wide';
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const fmtDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 
 const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreated }) => {
   const [form, setForm] = useState(emptyForm);
@@ -106,7 +106,7 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
     setPlanError('');
     try {
       const [o, d] = await Promise.all([resolve(origin, originText), resolve(destination, destText)]);
-      if (!o || !d) throw new Error('Could not locate the origin or destination. Pick them from the suggestions.');
+      if (!o || !d) throw new Error('Impossible de localiser l’origine ou la destination. Sélectionnez-les dans les suggestions.');
       setOrigin(o); setOriginText(o.name);
       setDestination(d); setDestText(d.name);
       const res = await api.routing.plans({
@@ -116,10 +116,10 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
       const list: Plan[] = res.plans || [];
       setRoadNetwork(!!res.roadNetwork);
       setPlans(list);
-      if (list.length === 0) throw new Error('No transport option found between these places.');
+      if (list.length === 0) throw new Error('Aucune option de transport trouvée entre ces localités.');
       setPlanId((prev) => (prev && list.some((p) => p.id === prev) ? prev : (list.find((p) => p.isRecommended) || list[0]).id));
     } catch (e: any) {
-      setPlanError(e.message || 'Route planning failed.');
+      setPlanError(e.message || 'Échec de la planification de l’itinéraire.');
     } finally {
       setPlanning(false);
     }
@@ -143,22 +143,22 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
   const planDurationMs = selected ? selected.totalDurationHours * 3.6e6 : 0;
   const arrivalMs = arrival ? new Date(arrival).getTime() : NaN;
   const arrivalWarning = fixedArrival && selected && !isNaN(arrivalMs) && arrivalMs < Date.now() + planDurationMs
-    ? `This is ${formatHours((Date.now() + planDurationMs - arrivalMs) / 3.6e6)} earlier than the ${selected.planName.toLowerCase()} can realistically arrive — vehicles will be sped up to fit.`
+    ? `Ceci est ${formatHours((Date.now() + planDurationMs - arrivalMs) / 3.6e6)} plus tôt que l’arrivée réaliste pour « ${selected.planName} » — la vitesse des véhicules sera accélérée en conséquence.`
     : '';
 
   const isAnimal = form.type === 'Live Animals';
   const problems = useMemo(() => {
     const list: string[] = [];
-    if (!form.sender.trim()) list.push('Sender name is required.');
-    if (!form.receiver.trim()) list.push('Receiver name is required.');
-    if (form.senderEmail && !EMAIL_RE.test(form.senderEmail)) list.push('Sender email is not valid.');
-    if (form.receiverEmail && !EMAIL_RE.test(form.receiverEmail)) list.push('Receiver email is not valid.');
-    if (form.weight && !(Number(form.weight) > 0)) list.push('Weight must be a positive number.');
-    if (MAPBOX_TOKEN && !selected) list.push('Plan the route and choose a transport option.');
-    if (!MAPBOX_TOKEN && (!originText.trim() || !destText.trim())) list.push('Origin and destination are required.');
-    if (fixedArrival && (isNaN(arrivalMs) || arrivalMs <= Date.now())) list.push('The fixed arrival time must be in the future.');
-    if (isAnimal && !pet.species) list.push('Select the animal species.');
-    if (isAnimal && !pet.ownerConsent) list.push('Confirm the owner’s consent for live animal transport.');
+    if (!form.sender.trim()) list.push('Le nom de l’expéditeur est requis.');
+    if (!form.receiver.trim()) list.push('Le nom du destinataire est requis.');
+    if (form.senderEmail && !EMAIL_RE.test(form.senderEmail)) list.push('L’e-mail de l’expéditeur est invalide.');
+    if (form.receiverEmail && !EMAIL_RE.test(form.receiverEmail)) list.push('L’e-mail du destinataire est invalide.');
+    if (form.weight && !(Number(form.weight) > 0)) list.push('Le poids doit être un nombre positif.');
+    if (MAPBOX_TOKEN && !selected) list.push('Planifiez l’itinéraire et choisissez un mode de transport.');
+    if (!MAPBOX_TOKEN && (!originText.trim() || !destText.trim())) list.push('L’origine et la destination sont requises.');
+    if (fixedArrival && (isNaN(arrivalMs) || arrivalMs <= Date.now())) list.push('La date d’arrivée fixée doit être dans le futur.');
+    if (isAnimal && !pet.species) list.push('Sélectionnez l’espèce de l’animal.');
+    if (isAnimal && !pet.ownerConsent) list.push('Confirmez le consentement du propriétaire pour le transport d’animaux vivants.');
     return list;
   }, [form, selected, originText, destText, fixedArrival, arrivalMs, isAnimal, pet]);
 
@@ -205,7 +205,7 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
       reset();
       onCreated(id);
     } catch (e: any) {
-      setError(e.message || 'Failed to create the shipment.');
+      setError(e.message || 'Impossible de créer l’expédition.');
     } finally {
       setCreating(false);
     }
@@ -221,15 +221,15 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={close}>
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
-          <h3 className="text-lg font-bold text-[#0a192f]">Create New Shipment</h3>
-          <button onClick={close} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Close"><X size={20} className="text-gray-500" /></button>
+          <h3 className="text-lg font-bold text-[#0a192f]">Créer une nouvelle expédition</h3>
+          <button onClick={close} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Fermer"><X size={20} className="text-gray-500" /></button>
         </div>
 
         <div className="p-6 space-y-6 overflow-y-auto">
           {/* Parties */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">Sender & receiver</h4>
+              <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">Expéditeur et destinataire</h4>
               {customers.length > 0 && (
                 <select value={form.customerId}
                   onChange={(e) => {
@@ -241,115 +241,126 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
                     }));
                   }}
                   className="px-2 py-1.5 border border-gray-200 rounded-lg text-xs bg-white max-w-[55%]">
-                  <option value="">Link a customer (optional)…</option>
+                  <option value="">Associer un client (optionnel)…</option>
                   {customers.map((c) => <option key={c.customer_id} value={c.customer_id}>{c.company_name || c.contact_name} ({c.customer_id})</option>)}
                 </select>
               )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div><label className={labelCls}>Sender name *</label><input className={input} value={form.sender} onChange={(e) => set('sender', e.target.value)} placeholder="Company or full name" /></div>
-              <div><label className={labelCls}>Receiver name *</label><input className={input} value={form.receiver} onChange={(e) => set('receiver', e.target.value)} placeholder="Company or full name" /></div>
-              <div><label className={labelCls}>Sender email</label><input type="email" className={input} value={form.senderEmail} onChange={(e) => set('senderEmail', e.target.value)} placeholder="sender@company.com" /></div>
-              <div><label className={labelCls}>Receiver email</label><input type="email" className={input} value={form.receiverEmail} onChange={(e) => set('receiverEmail', e.target.value)} placeholder="receiver@company.com" /></div>
-              <div><label className={labelCls}>Sender phone</label><input type="tel" className={input} value={form.senderPhone} onChange={(e) => set('senderPhone', e.target.value)} /></div>
-              <div><label className={labelCls}>Receiver phone</label><input type="tel" className={input} value={form.receiverPhone} onChange={(e) => set('receiverPhone', e.target.value)} /></div>
+              <div><label className={labelCls}>Nom de l’expéditeur *</label><input className={input} value={form.sender} onChange={(e) => set('sender', e.target.value)} placeholder="Société ou nom complet" /></div>
+              <div><label className={labelCls}>Nom du destinataire *</label><input className={input} value={form.receiver} onChange={(e) => set('receiver', e.target.value)} placeholder="Société ou nom complet" /></div>
+              <div><label className={labelCls}>E-mail de l’expéditeur</label><input type="email" className={input} value={form.senderEmail} onChange={(e) => set('senderEmail', e.target.value)} placeholder="expediteur@entreprise.com" /></div>
+              <div><label className={labelCls}>E-mail du destinataire</label><input type="email" className={input} value={form.receiverEmail} onChange={(e) => set('receiverEmail', e.target.value)} placeholder="destinataire@entreprise.com" /></div>
+              <div><label className={labelCls}>Téléphone de l’expéditeur</label><input type="tel" className={input} value={form.senderPhone} onChange={(e) => set('senderPhone', e.target.value)} /></div>
+              <div><label className={labelCls}>Téléphone du destinataire</label><input type="tel" className={input} value={form.receiverPhone} onChange={(e) => set('receiverPhone', e.target.value)} /></div>
             </div>
           </section>
 
           {/* Cargo */}
           <section className="space-y-3">
-            <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">Cargo</h4>
+            <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">Cargaison</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label className={labelCls}>Weight (kg)</label><input type="number" min="0" step="0.1" className={input} value={form.weight} onChange={(e) => set('weight', e.target.value)} /></div>
+              <div><label className={labelCls}>Poids (kg)</label><input type="number" min="0" step="0.1" className={input} value={form.weight} onChange={(e) => set('weight', e.target.value)} /></div>
               <div>
-                <label className={labelCls}>Cargo type</label>
+                <label className={labelCls}>Type de marchandise</label>
                 <select className={`${input} bg-white`} value={form.type} onChange={(e) => { set('type', e.target.value); if (plans.length) invalidate(); }}>
-                  {CARGO_TYPES.map((c) => <option key={c}>{c}</option>)}
+                  {CARGO_TYPES.map((c) => <option key={c} value={c}>{CARGO_TYPE_LABELS[c] || c}</option>)}
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Courier</label>
+                <label className={labelCls}>Coursier</label>
                 <select className={`${input} bg-white`} value={form.courierId} onChange={(e) => set('courierId', e.target.value)}>
-                  <option value="">Unassigned — assign later</option>
-                  {activeCouriers.map((c) => <option key={c.courierId} value={c.courierId}>{c.name} ({c.courierId}){c.zone ? ` — ${c.zone}` : ''}{c.status === 'on-delivery' ? ' · busy' : ''}</option>)}
+                  <option value="">Non assigné — assigner plus tard</option>
+                  {activeCouriers.map((c) => <option key={c.courierId} value={c.courierId}>{c.name} ({c.courierId}){c.zone ? ` — ${c.zone}` : ''}{c.status === 'on-delivery' ? ' · occupé' : ''}</option>)}
                 </select>
               </div>
-              <div className="sm:col-span-2"><label className={labelCls}>Description</label><input className={input} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="What is being shipped" /></div>
-              <div><label className={labelCls}>Special instructions</label><input className={input} value={form.specialInstructions} onChange={(e) => set('specialInstructions', e.target.value)} placeholder="Fragile, keep upright…" /></div>
+              <div className="sm:col-span-2"><label className={labelCls}>Description</label><input className={input} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Contenu de l’expédition" /></div>
+              <div><label className={labelCls}>Instructions spéciales</label><input className={input} value={form.specialInstructions} onChange={(e) => set('specialInstructions', e.target.value)} placeholder="Fragile, maintenir vertical…" /></div>
             </div>
-            <p className="text-[11px] text-gray-400">{form.courierId ? 'With a courier the shipment is picked up and starts moving as soon as it is created.' : 'Without a courier the shipment waits as "pending"; the journey starts when a courier is assigned or it is marked picked up.'}</p>
+            <p className="text-[11px] text-gray-400">{form.courierId ? 'Avec un coursier assigné, l’expédition est enlevée et démarre dès sa création.' : 'Sans coursier, l’expédition reste « en attente » ; le trajet débute lors de l’assignation ou du passage au statut enlevé.'}</p>
           </section>
 
           {isAnimal && (
             <section className="bg-amber-50/50 border border-amber-200 rounded-lg p-4 space-y-3">
-              <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">🐾 Live animal details</h4>
+              <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">🐾 Détails de l’animal vivant</h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>Species *</label>
+                  <label className={labelCls}>Espèce *</label>
                   <select className={`${input} bg-white`} value={pet.species} onChange={(e) => setP('species', e.target.value)}>
-                    <option value="">Select…</option>
-                    {['Dog', 'Cat', 'Bird', 'Rabbit', 'Reptile', 'Fish', 'Horse', 'Livestock', 'Exotic', 'Other'].map((s) => <option key={s}>{s}</option>)}
+                    <option value="">Sélectionner…</option>
+                    {[
+                      ['Dog', 'Chien'],
+                      ['Cat', 'Chat'],
+                      ['Bird', 'Oiseau'],
+                      ['Rabbit', 'Lapin'],
+                      ['Reptile', 'Reptile'],
+                      ['Fish', 'Poisson'],
+                      ['Horse', 'Cheval'],
+                      ['Livestock', 'Bétail'],
+                      ['Exotic', 'Exotique'],
+                      ['Other', 'Autre'],
+                    ].map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
                   </select>
                 </div>
-                <div><label className={labelCls}>Breed</label><input className={input} value={pet.breed} onChange={(e) => setP('breed', e.target.value)} /></div>
+                <div><label className={labelCls}>Race</label><input className={input} value={pet.breed} onChange={(e) => setP('breed', e.target.value)} /></div>
                 <div>
-                  <label className={labelCls}>Gender</label>
+                  <label className={labelCls}>Sexe</label>
                   <select className={`${input} bg-white`} value={pet.gender} onChange={(e) => setP('gender', e.target.value)}>
-                    <option value="">Select…</option><option>Male</option><option>Female</option><option>Unknown</option>
+                    <option value="">Sélectionner…</option><option value="Male">Mâle</option><option value="Female">Femelle</option><option value="Unknown">Inconnu</option>
                   </select>
                 </div>
-                <div><label className={labelCls}>Age</label><input className={input} value={pet.age} onChange={(e) => setP('age', e.target.value)} placeholder="e.g. 3 years" /></div>
-                <div><label className={labelCls}>Colour / markings</label><input className={input} value={pet.color} onChange={(e) => setP('color', e.target.value)} /></div>
-                <div><label className={labelCls}>Animal weight (kg)</label><input type="number" min="0" className={input} value={pet.weight} onChange={(e) => setP('weight', e.target.value)} /></div>
+                <div><label className={labelCls}>Âge</label><input className={input} value={pet.age} onChange={(e) => setP('age', e.target.value)} placeholder="ex. 3 ans" /></div>
+                <div><label className={labelCls}>Robe / marques</label><input className={input} value={pet.color} onChange={(e) => setP('color', e.target.value)} /></div>
+                <div><label className={labelCls}>Poids de l’animal (kg)</label><input type="number" min="0" className={input} value={pet.weight} onChange={(e) => setP('weight', e.target.value)} /></div>
                 <div>
                   <label className={labelCls}>Vaccination</label>
                   <select className={`${input} bg-white`} value={pet.vaccinationStatus} onChange={(e) => setP('vaccinationStatus', e.target.value)}>
-                    <option value="up-to-date">Up to date</option><option value="partial">Partially vaccinated</option>
-                    <option value="not-vaccinated">Not vaccinated</option><option value="unknown">Unknown</option>
+                    <option value="up-to-date">À jour</option><option value="partial">Partielle</option>
+                    <option value="not-vaccinated">Non vacciné</option><option value="unknown">Inconnu</option>
                   </select>
                 </div>
-                <div><label className={labelCls}>Microchip ID</label><input className={input} value={pet.microchipId} onChange={(e) => setP('microchipId', e.target.value)} /></div>
-                <div><label className={labelCls}>Medications</label><input className={input} value={pet.medications} onChange={(e) => setP('medications', e.target.value)} /></div>
-                <div><label className={labelCls}>Vet name</label><input className={input} value={pet.vetName} onChange={(e) => setP('vetName', e.target.value)} /></div>
-                <div><label className={labelCls}>Vet phone</label><input className={input} value={pet.vetPhone} onChange={(e) => setP('vetPhone', e.target.value)} /></div>
-                <div><label className={labelCls}>Clinic</label><input className={input} value={pet.vetClinic} onChange={(e) => setP('vetClinic', e.target.value)} /></div>
+                <div><label className={labelCls}>N° de puce électronique</label><input className={input} value={pet.microchipId} onChange={(e) => setP('microchipId', e.target.value)} /></div>
+                <div><label className={labelCls}>Médicaments</label><input className={input} value={pet.medications} onChange={(e) => setP('medications', e.target.value)} /></div>
+                <div><label className={labelCls}>Nom du vétérinaire</label><input className={input} value={pet.vetName} onChange={(e) => setP('vetName', e.target.value)} /></div>
+                <div><label className={labelCls}>Téléphone vétérinaire</label><input className={input} value={pet.vetPhone} onChange={(e) => setP('vetPhone', e.target.value)} /></div>
+                <div><label className={labelCls}>Clinique</label><input className={input} value={pet.vetClinic} onChange={(e) => setP('vetClinic', e.target.value)} /></div>
                 <div>
-                  <label className={labelCls}>Crate type</label>
+                  <label className={labelCls}>Type de caisse</label>
                   <select className={`${input} bg-white`} value={pet.crateType} onChange={(e) => setP('crateType', e.target.value)}>
-                    <option value="standard">Standard crate</option><option value="airline-approved">Airline approved</option>
-                    <option value="soft-sided">Soft-sided carrier</option><option value="heavy-duty">Heavy duty</option>
-                    <option value="custom">Custom enclosure</option><option value="open-transport">Open transport (livestock)</option>
+                    <option value="standard">Caisse standard</option><option value="airline-approved">Homologuée IATA / aérien</option>
+                    <option value="soft-sided">Sac souple de transport</option><option value="heavy-duty">Caisse renforcée</option>
+                    <option value="custom">Enclos sur mesure</option><option value="open-transport">Transport ouvert (bétail)</option>
                   </select>
                 </div>
-                <div><label className={labelCls}>Min temp (°C)</label><input type="number" className={input} value={pet.tempMin} onChange={(e) => setP('tempMin', e.target.value)} /></div>
-                <div><label className={labelCls}>Max temp (°C)</label><input type="number" className={input} value={pet.tempMax} onChange={(e) => setP('tempMax', e.target.value)} /></div>
+                <div><label className={labelCls}>Temp. min (°C)</label><input type="number" className={input} value={pet.tempMin} onChange={(e) => setP('tempMin', e.target.value)} /></div>
+                <div><label className={labelCls}>Temp. max (°C)</label><input type="number" className={input} value={pet.tempMax} onChange={(e) => setP('tempMax', e.target.value)} /></div>
                 <div className="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div><label className={labelCls}>Feeding schedule</label><input className={input} value={pet.feedingSchedule} onChange={(e) => setP('feedingSchedule', e.target.value)} /></div>
-                  <div><label className={labelCls}>Special care</label><input className={input} value={pet.specialCare} onChange={(e) => setP('specialCare', e.target.value)} /></div>
+                  <div><label className={labelCls}>Programme d’alimentation</label><input className={input} value={pet.feedingSchedule} onChange={(e) => setP('feedingSchedule', e.target.value)} /></div>
+                  <div><label className={labelCls}>Soins particuliers</label><input className={input} value={pet.specialCare} onChange={(e) => setP('specialCare', e.target.value)} /></div>
                 </div>
               </div>
               <label className="flex items-start gap-2 cursor-pointer text-xs text-gray-600">
                 <input type="checkbox" checked={!!pet.ownerConsent} onChange={(e) => setP('ownerConsent', e.target.checked)} className="mt-0.5" />
-                The owner has given written consent, health certificates are on file and a licensed vet cleared the animal for travel within the last 10 days. *
+                Le propriétaire a donné son consentement écrit, les certificats sanitaires sont au dossier et un vétérinaire agréé a déclaré l’animal apte au voyage au cours des 10 derniers jours. *
               </label>
             </section>
           )}
 
           {/* Route */}
           <section className="space-y-3">
-            <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">Route & transport</h4>
+            <h4 className="text-xs font-bold text-[#0a192f] uppercase tracking-wide">Itinéraire et transport</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <PlaceInput label="Origin *" placeholder="Search address or city" value={origin} text={originText}
+              <PlaceInput label="Origine *" placeholder="Rechercher une adresse ou une ville" value={origin} text={originText}
                 onTextChange={(t) => { setOriginText(t); if (origin && t !== origin.name) { setOrigin(null); invalidate(); } }}
                 onSelect={(p) => { setOrigin(p); setOriginText(p.name); invalidate(); }} />
-              <PlaceInput label="Destination *" placeholder="Search address or city" value={destination} text={destText}
+              <PlaceInput label="Destination *" placeholder="Rechercher une adresse ou une ville" value={destination} text={destText}
                 onTextChange={(t) => { setDestText(t); if (destination && t !== destination.name) { setDestination(null); invalidate(); } }}
                 onSelect={(p) => { setDestination(p); setDestText(p.name); invalidate(); }} />
             </div>
 
             {!MAPBOX_TOKEN && (
               <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex gap-2">
-                <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" /> Map services are not configured (VITE_MAPBOX_TOKEN). You can still create the shipment, but it will have no route or live tracking.
+                <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" /> Les services cartographiques ne sont pas configurés (VITE_MAPBOX_TOKEN). Vous pouvez créer l’expédition, mais elle n’aura ni itinéraire ni suivi en direct.
               </p>
             )}
 
@@ -357,20 +368,20 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
               <button type="button" onClick={() => plan()} disabled={planning || !originText.trim() || !destText.trim()}
                 className="text-sm px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-500 flex items-center gap-2 disabled:opacity-50">
                 {planning ? <Loader2 size={14} className="animate-spin" /> : <Navigation size={14} />}
-                {planning ? 'Planning route…' : plans.length ? 'Re-plan route' : 'Plan route'}
+                {planning ? 'Planification…' : plans.length ? 'Replanifier l’itinéraire' : 'Planifier l’itinéraire'}
               </button>
             )}
             {planError && <p className="text-xs text-red-600">{planError}</p>}
             {plans.length > 0 && !roadNetwork && (
-              <p className="text-[11px] text-amber-700">Road routing is unavailable on the server, so truck legs are approximate.</p>
+              <p className="text-[11px] text-amber-700">Le routage routier est indisponible sur le serveur ; les trajets routiers sont donc approximatifs.</p>
             )}
 
             {plans.length > 0 && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="text-[11px] text-gray-500">Need it by</label>
+                  <label className="text-[11px] text-gray-500">Livraison souhaitée avant le</label>
                   <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className="px-2 py-1 border border-gray-200 rounded-lg text-xs" />
-                  {targetDate && <button type="button" className="text-[11px] text-blue-600" onClick={() => setTargetDate('')}>clear</button>}
+                  {targetDate && <button type="button" className="text-[11px] text-blue-600" onClick={() => setTargetDate('')}>effacer</button>}
                 </div>
                 {plans.map((p) => {
                   const deadline = targetDate ? new Date(`${targetDate}T23:59:59`).getTime() : null;
@@ -385,12 +396,12 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-base">{p.icon}</span>
                           <span className="text-sm font-semibold text-[#0a192f]">{p.planName}</span>
-                          {p.isRecommended && <span className="text-[9px] px-1.5 py-0.5 bg-green-100 text-green-700 rounded-full font-bold uppercase">★ Recommended</span>}
-                          {tooSlow && <span className="text-[9px] px-1.5 py-0.5 bg-red-100 text-red-600 rounded-full font-bold">Too slow</span>}
+                          {p.isRecommended && <span className="text-[9px] px-1.5 py-0.5 bg-green-100 text-green-700 rounded-full font-bold uppercase">★ Recommandé</span>}
+                          {tooSlow && <span className="text-[9px] px-1.5 py-0.5 bg-red-100 text-red-600 rounded-full font-bold">Trop lent</span>}
                         </div>
                         <div className="text-right flex-shrink-0">
-                          <p className="text-xs font-bold text-[#0a192f]">{formatHours(p.totalDurationHours)} · {p.totalDistanceKm.toLocaleString()} km</p>
-                          <p className="text-[10px] text-gray-400">Arrives {fmtDate(p.estimatedDeliveryDate)}</p>
+                          <p className="text-xs font-bold text-[#0a192f]">{formatHours(p.totalDurationHours)} · {p.totalDistanceKm.toLocaleString('fr-FR')} km</p>
+                          <p className="text-[10px] text-gray-400">Arrivée le {fmtDate(p.estimatedDeliveryDate)}</p>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
@@ -406,7 +417,7 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
                       {(visibleStops.length > 0) && (
                         <p className="text-[10px] text-gray-500 mt-1">
                           {p.transitStops.filter((s) => s.role === 'transit').map((s) => `${s.icon} ${s.name}`).join(' · ')}
-                          {rests > 0 ? `${p.transitStops.some((s) => s.role === 'transit') ? ' · ' : ''}🛌 ${rests} driver rest break${rests > 1 ? 's' : ''}` : ''}
+                          {rests > 0 ? `${p.transitStops.some((s) => s.role === 'transit') ? ' · ' : ''}🛌 ${rests} pause${rests > 1 ? 's' : ''} chauffeur` : ''}
                         </p>
                       )}
                     </button>
@@ -420,19 +431,19 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
                 {selected?.id === 'air' && (
                   <div className="bg-white border border-gray-200 rounded-lg p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <p className="text-[11px] font-bold text-[#0a192f] uppercase">✈️ Scheduled transit stops (optional)</p>
+                      <p className="text-[11px] font-bold text-[#0a192f] uppercase">✈️ Escales programmées (optionnel)</p>
                       <button type="button" onClick={() => setShowStopPicker((v) => !v)} className="text-[11px] font-semibold text-sky-600">
-                        {showStopPicker ? 'Close' : '+ Add stop'}
+                        {showStopPicker ? 'Fermer' : '+ Ajouter une escale'}
                       </button>
                     </div>
-                    {vias.length === 0 && <p className="text-[11px] text-gray-400">Direct flight{selected.transitStops.some((s) => s.role === 'transit') ? ' with automatic refuelling stops' : ''}.</p>}
+                    {vias.length === 0 && <p className="text-[11px] text-gray-400">Vol direct{selected.transitStops.some((s) => s.role === 'transit') ? ' avec escales de ravitaillement automatiques' : ''}.</p>}
                     {vias.map((v, i) => (
                       <div key={v.name} className="flex items-center justify-between text-xs bg-sky-50 border border-sky-100 rounded px-2 py-1">
                         <span>🔄 {v.name}</span>
-                        <button type="button" onClick={() => removeVia(i)} className="text-red-500 p-0.5" aria-label="Remove"><Trash2 size={12} /></button>
+                        <button type="button" onClick={() => removeVia(i)} className="text-red-500 p-0.5" aria-label="Supprimer"><Trash2 size={12} /></button>
                       </div>
                     ))}
-                    {showStopPicker && <AirportPicker actionLabel="Add" busy={planning} onPick={addVia} />}
+                    {showStopPicker && <AirportPicker actionLabel="Ajouter" busy={planning} onPick={addVia} />}
                   </div>
                 )}
               </div>
@@ -441,13 +452,13 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
                 <input type="checkbox" checked={fixedArrival} onChange={(e) => setFixedArrival(e.target.checked)} />
-                Set a fixed arrival date & time instead of the planned one
+                Définir une date et heure d’arrivée fixes au lieu de l’estimation planifiée
               </label>
               {fixedArrival && (
                 <>
                   <input type="datetime-local" value={arrival} onChange={(e) => setArrival(e.target.value)} className={`${input} max-w-xs`} />
                   {arrivalWarning && <p className="text-[11px] text-amber-700">{arrivalWarning}</p>}
-                  <p className="text-[11px] text-gray-400">Extra time is spent at hubs (handling), so vehicles still move at realistic speeds.</p>
+                  <p className="text-[11px] text-gray-400">Le temps supplémentaire est affecté aux hubs (manutention), afin que les véhicules conservent des vitesses réalistes.</p>
                 </>
               )}
             </div>
@@ -457,11 +468,11 @@ const CreateShipmentModal: React.FC<Props> = ({ open, couriers, onClose, onCreat
         <div className="px-6 py-4 border-t border-gray-100 flex-shrink-0 space-y-2">
           {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">{error}</p>}
           <div className="flex gap-3">
-            <button onClick={close} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Cancel</button>
+            <button onClick={close} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Annuler</button>
             <button onClick={create} disabled={creating || planning}
               title={problems[0] || undefined}
               className="flex-1 px-4 py-2.5 bg-[#0a192f] text-white text-sm font-medium rounded-lg hover:bg-[#112d57] disabled:opacity-40 flex items-center justify-center gap-2">
-              {creating ? <><Loader2 size={14} className="animate-spin" /> Creating…</> : 'Create shipment'}
+              {creating ? <><Loader2 size={14} className="animate-spin" /> Création…</> : 'Créer l’expédition'}
             </button>
           </div>
           {!error && problems.length > 0 && <p className="text-[11px] text-gray-400 text-center">{problems[0]}</p>}

@@ -26,7 +26,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 async function run() {
-  console.log('\n🚀 Next Trace Logistics — Supabase Setup\n');
+  console.log('\n🚀 Global Express Logistics — Configuration Supabase\n');
   console.log(`📡 Project: ${SUPABASE_URL}\n`);
 
   // ─── 1. CREATE STORAGE BUCKETS ────────────────────────────────────
@@ -61,8 +61,8 @@ async function run() {
   // ─── 2. CREATE ADMIN USER IN SUPABASE AUTH ─────────────────────────
   console.log('\n─── Creating Admin User ───────────────────────────────');
 
-  const ADMIN_EMAIL = 'support@nexttracelogistics.com';
-  const ADMIN_PASSWORD = 'Black123$$roman'; // Change this after first login!
+  const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'support@globalexpresslogistics.com';
+  const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'ChangeMe123!'; // Modifier après la première connexion !
 
   // Check if user already exists
   const { data: existingUsers, error: listErr } = await supabase.auth.admin.listUsers();
@@ -78,7 +78,7 @@ async function run() {
         password: ADMIN_PASSWORD,
         email_confirm: true, // Skip email confirmation
         user_metadata: {
-          full_name: 'Next Trace Admin',
+          full_name: 'Global Express Admin',
           phone: '+1 (412) 227-3484',
         },
       });

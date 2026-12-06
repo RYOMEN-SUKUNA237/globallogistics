@@ -19,12 +19,12 @@ router.post('/', async (req, res) => {
     const details = sanitize(req.body.details, 2000);
 
     if (!full_name || !email || !service_type) {
-      return res.status(400).json({ error: 'Full name, email, and service type are required.' });
+      return res.status(400).json({ error: 'Le nom complet, l’e-mail et le type de service sont requis.' });
     }
 
     // Basic email format check
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: 'Invalid email format.' });
+      return res.status(400).json({ error: 'Format d’adresse e-mail invalide.' });
     }
 
     const { rows } = await pool.query(`
@@ -34,12 +34,12 @@ router.post('/', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Your quote request has been submitted successfully. Our team will contact you shortly.',
+      message: 'Votre demande de devis a bien été envoyée. Notre équipe vous contactera sous peu.',
       quote_id: rows[0].id,
     });
   } catch (err) {
     console.error('Error submitting quote:', err);
-    res.status(500).json({ error: 'Failed to submit quote request.' });
+    res.status(500).json({ error: 'Impossible d’envoyer la demande de devis.' });
   }
 });
 
@@ -89,7 +89,7 @@ router.get('/admin', authMiddleware, async (req, res) => {
     });
   } catch (err) {
     console.error('Error listing quotes:', err);
-    res.status(500).json({ error: 'Failed to fetch quotes.' });
+    res.status(500).json({ error: 'Impossible de charger les devis.' });
   }
 });
 
@@ -97,11 +97,11 @@ router.get('/admin', authMiddleware, async (req, res) => {
 router.get('/admin/:id', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM quotes WHERE id = $1', [req.params.id]);
-    if (!rows[0]) return res.status(404).json({ error: 'Quote not found.' });
+    if (!rows[0]) return res.status(404).json({ error: 'Devis introuvable.' });
     res.json({ quote: rows[0] });
   } catch (err) {
     console.error('Error fetching quote:', err);
-    res.status(500).json({ error: 'Failed to fetch quote.' });
+    res.status(500).json({ error: 'Impossible de charger le devis.' });
   }
 });
 
@@ -112,11 +112,11 @@ router.patch('/admin/:id/status', authMiddleware, async (req, res) => {
     const validStatuses = ['new', 'reviewing', 'quoted', 'accepted', 'rejected', 'closed'];
 
     if (!status || !validStatuses.includes(status)) {
-      return res.status(400).json({ error: `Status must be one of: ${validStatuses.join(', ')}` });
+      return res.status(400).json({ error: `Le statut doit être l’un des suivants : ${validStatuses.join(', ')}` });
     }
 
     const { rows: existing } = await pool.query('SELECT * FROM quotes WHERE id = $1', [req.params.id]);
-    if (!existing[0]) return res.status(404).json({ error: 'Quote not found.' });
+    if (!existing[0]) return res.status(404).json({ error: 'Devis introuvable.' });
 
     const setClauses = ['status = $1'];
     const params = [status];
@@ -140,7 +140,7 @@ router.patch('/admin/:id/status', authMiddleware, async (req, res) => {
     res.json({ success: true, quote: updated[0] });
   } catch (err) {
     console.error('Error updating quote:', err);
-    res.status(500).json({ error: 'Failed to update quote.' });
+    res.status(500).json({ error: 'Impossible de mettre à jour le devis.' });
   }
 });
 
@@ -149,18 +149,18 @@ router.patch('/admin/:id/notes', authMiddleware, async (req, res) => {
   try {
     const { admin_notes } = req.body;
     if (admin_notes === undefined) {
-      return res.status(400).json({ error: 'admin_notes is required.' });
+      return res.status(400).json({ error: 'admin_notes est requis.' });
     }
 
     const { rows: existing } = await pool.query('SELECT * FROM quotes WHERE id = $1', [req.params.id]);
-    if (!existing[0]) return res.status(404).json({ error: 'Quote not found.' });
+    if (!existing[0]) return res.status(404).json({ error: 'Devis introuvable.' });
 
     await pool.query('UPDATE quotes SET admin_notes = $1 WHERE id = $2', [admin_notes, req.params.id]);
     const { rows: updated } = await pool.query('SELECT * FROM quotes WHERE id = $1', [req.params.id]);
     res.json({ success: true, quote: updated[0] });
   } catch (err) {
     console.error('Error updating quote notes:', err);
-    res.status(500).json({ error: 'Failed to update quote notes.' });
+    res.status(500).json({ error: 'Impossible de mettre à jour les notes du devis.' });
   }
 });
 
@@ -168,13 +168,13 @@ router.patch('/admin/:id/notes', authMiddleware, async (req, res) => {
 router.delete('/admin/:id', authMiddleware, async (req, res) => {
   try {
     const { rows: existing } = await pool.query('SELECT * FROM quotes WHERE id = $1', [req.params.id]);
-    if (!existing[0]) return res.status(404).json({ error: 'Quote not found.' });
+    if (!existing[0]) return res.status(404).json({ error: 'Devis introuvable.' });
 
     await pool.query('DELETE FROM quotes WHERE id = $1', [req.params.id]);
-    res.json({ success: true, message: 'Quote deleted.' });
+    res.json({ success: true, message: 'Devis supprimé.' });
   } catch (err) {
     console.error('Error deleting quote:', err);
-    res.status(500).json({ error: 'Failed to delete quote.' });
+    res.status(500).json({ error: 'Impossible de supprimer le devis.' });
   }
 });
 
@@ -202,7 +202,7 @@ router.get('/admin-stats', authMiddleware, async (req, res) => {
     res.json({ stats: numStats });
   } catch (err) {
     console.error('Error fetching quote stats:', err);
-    res.status(500).json({ error: 'Failed to fetch quote stats.' });
+    res.status(500).json({ error: 'Impossible de charger les statistiques des devis.' });
   }
 });
 

@@ -10,7 +10,7 @@ async function seed() {
     const hash = await bcrypt.hash('admin123', 12);
     await pool.query(
       'INSERT INTO users (username, email, password, full_name, phone, role) VALUES ($1, $2, $3, $4, $5, $6)',
-      ['admin', 'admin@auratrack.com', hash, 'Admin User', '+1 (800) 555-0199', 'admin']
+      ['admin', 'admin@globalexpresslogistics.com', hash, 'Administrateur', '+1 (800) 555-0199', 'admin']
     );
     console.log('✅ Admin user created (username: admin, password: admin123)');
   } else {
@@ -21,11 +21,11 @@ async function seed() {
   const { rows: [{ count: courierCount }] } = await pool.query('SELECT COUNT(*) as count FROM couriers');
   if (parseInt(courierCount) === 0) {
     const couriers = [
-      ['AT-CUR-7X92KP', 'Marcus Johnson', 'marcus@auratrack.com', '+1 555-0101', 'van', 'TX-4821-MJ', 'Downtown Houston', 'on-delivery', 342, 4.8, 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fm=jpg&fit=crop&w=100&q=80'],
-      ['AT-CUR-3B81NQ', 'Sofia Martinez', 'sofia@auratrack.com', '+1 555-0102', 'motorcycle', 'TX-1192-SM', 'Midtown', 'active', 578, 4.9, 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?fm=jpg&fit=crop&w=100&q=80'],
-      ['AT-CUR-9D44RL', 'Emily Chen', 'emily@auratrack.com', '+1 555-0103', 'car', 'TX-8830-EC', 'Galleria Area', 'on-break', 124, 4.6, 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fm=jpg&fit=crop&w=100&q=80'],
-      ['AT-CUR-5F27WT', 'David Okafor', 'david@auratrack.com', '+1 555-0104', 'truck', 'TX-6654-DO', 'Industrial District', 'active', 891, 4.7, 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fm=jpg&fit=crop&w=100&q=80'],
-      ['AT-CUR-2H65YM', 'Jake Williams', 'jake@auratrack.com', '+1 555-0105', 'van', 'TX-3347-JW', 'Medical Center', 'inactive', 56, 4.3, 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fm=jpg&fit=crop&w=100&q=80'],
+      ['GE-CUR-7X92KP', 'Marcus Johnson', 'marcus@globalexpresslogistics.com', '+1 555-0101', 'van', 'TX-4821-MJ', 'Downtown Houston', 'on-delivery', 342, 4.8, 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fm=jpg&fit=crop&w=100&q=80'],
+      ['GE-CUR-3B81NQ', 'Sofia Martinez', 'sofia@globalexpresslogistics.com', '+1 555-0102', 'motorcycle', 'TX-1192-SM', 'Midtown', 'active', 578, 4.9, 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?fm=jpg&fit=crop&w=100&q=80'],
+      ['GE-CUR-9D44RL', 'Emily Chen', 'emily@globalexpresslogistics.com', '+1 555-0103', 'car', 'TX-8830-EC', 'Galleria Area', 'on-break', 124, 4.6, 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fm=jpg&fit=crop&w=100&q=80'],
+      ['GE-CUR-5F27WT', 'David Okafor', 'david@globalexpresslogistics.com', '+1 555-0104', 'truck', 'TX-6654-DO', 'Industrial District', 'active', 891, 4.7, 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fm=jpg&fit=crop&w=100&q=80'],
+      ['GE-CUR-2H65YM', 'Jake Williams', 'jake@globalexpresslogistics.com', '+1 555-0105', 'van', 'TX-3347-JW', 'Medical Center', 'inactive', 56, 4.3, 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fm=jpg&fit=crop&w=100&q=80'],
     ];
 
     for (const c of couriers) {

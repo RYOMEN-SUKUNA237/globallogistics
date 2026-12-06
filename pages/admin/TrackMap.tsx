@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion';
 import { Pause, Play, RefreshCw, Maximize2, Minimize2, Map as MapIcon, List, Loader2, Edit, Search, LocateFixed } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
-import { Shipment, STATUS_LABELS, formatDateTime } from './types';
+import { Shipment, STATUS_LABELS, CARGO_TYPE_LABELS, formatDateTime } from './types';
 import { MAPBOX_TOKEN, initMapbox } from '../../utils/mapbox';
 import {
   Coord, planFromShipment, buildTimeline, shipmentClock, stateAt, progressFromPoint,
@@ -87,7 +87,7 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
   const [mapPickPoint, setMapPickPoint] = useState<{ lat: number; lng: number } | null>(null);
   const [mapStyle, setMapStyle] = useState<StyleKey>(() => {
     try {
-      const saved = localStorage.getItem('ntl_map_style') as StyleKey | null;
+      const saved = localStorage.getItem('ge_map_style') as StyleKey | null;
       return saved && MAP_STYLES[saved] ? saved : 'standard';
     } catch { return 'standard'; }
   });
@@ -206,7 +206,7 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
       if (panelRef.current === 'position' && lv) {
         const hit = progressFromPoint(lv.plan, lv.tl, click);
         if (hit && hit.distanceKm < 250) {
-          setClickSnap({ progress: hit.progress, label: `Map point (${hit.position[1].toFixed(2)}, ${hit.position[0].toFixed(2)})`, key: Date.now() });
+          setClickSnap({ progress: hit.progress, label: `Point sur la carte (${hit.position[1].toFixed(2)}, ${hit.position[0].toFixed(2)})`, key: Date.now() });
         }
       }
     });
@@ -230,7 +230,7 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
   // ── Map look: base style and lighting ──
   const appliedStyle = useRef(mapStyle);
   useEffect(() => {
-    try { localStorage.setItem('ntl_map_style', mapStyle); } catch { /* per-viewer convenience only */ }
+    try { localStorage.setItem('ge_map_style', mapStyle); } catch { /* per-viewer convenience only */ }
     const m = map.current;
     if (!m || appliedStyle.current === mapStyle) return;
     appliedStyle.current = mapStyle;
@@ -270,8 +270,8 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
     };
     const first = plan.segments[0].from.coords;
     const last = plan.segments[plan.segments.length - 1].to.coords;
-    add(first, hubHtml('🟢', `Origin: ${selected.origin}`, '#10b981', 'Origin', 'above'));
-    add(last, hubHtml('📍', `Destination: ${selected.destination}`, '#ef4444', 'Destination', 'above'));
+    add(first, hubHtml('🟢', `Origine : ${selected.origin}`, '#10b981', 'Origine', 'above'));
+    add(last, hubHtml('📍', `Destination : ${selected.destination}`, '#ef4444', 'Destination', 'above'));
     plan.stops.forEach((st) => {
       if (st.role === 'rest' || st.role === 'processing') return;
       add(st.coords, hubHtml(st.icon || '•', `${st.label} — ${st.name}`, st.role === 'transit' ? '#38bdf8' : '#a78bfa', shortHubLabel(st.name)));
@@ -317,13 +317,13 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
     const atStop = vehicle.kind === 'stop';
     const mode = vehicle.kind === 'move' ? vehicle.mode : (vehicle.stop?.type === 'seaport' ? 'sea' : vehicle.stop?.type?.includes('airport') ? 'air' : 'road');
     let badge = '';
-    if (previewProgress != null) badge = `Preview · ${previewProgress.toFixed(1)}%`;
-    else if (paused) badge = `⏸ On hold${vehicle.name ? ` · ${vehicle.name}` : ''}`;
-    else if (!started) badge = 'Awaiting pickup';
+    if (previewProgress != null) badge = `Aperçu · ${previewProgress.toFixed(1)}%`;
+    else if (paused) badge = `⏸ En pause${vehicle.name ? ` · ${vehicle.name}` : ''}`;
+    else if (!started) badge = 'En attente d’enlèvement';
     else if (atStop) badge = `${vehicle.icon} ${vehicle.label}`;
-    else if (vehicle.mode === 'air') badge = `✈️ In flight → ${shortHubLabel(vehicle.segment?.to.name || '')}`;
-    else if (vehicle.mode === 'sea') badge = `🚢 At sea → ${shortHubLabel(vehicle.segment?.to.name || '')}`;
-    else badge = `🚛 On the road → ${shortHubLabel(vehicle.segment?.to.name || '')}`;
+    else if (vehicle.mode === 'air') badge = `✈️ En vol → ${shortHubLabel(vehicle.segment?.to.name || '')}`;
+    else if (vehicle.mode === 'sea') badge = `🚢 En mer → ${shortHubLabel(vehicle.segment?.to.name || '')}`;
+    else badge = `🚛 En route → ${shortHubLabel(vehicle.segment?.to.name || '')}`;
     const key = `${mode}|${paused}|${atStop}|${badge}`;
     if (!vehicleMarker.current) {
       const el = document.createElement('div');
@@ -361,9 +361,9 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
   let phaseText = '';
   if (selected && live) {
     const st = live.state;
-    if (!started) phaseText = `Awaiting pickup · journey takes ${formatHours(live.tl.totalHours)}`;
-    else if (selected.isPaused) phaseText = `On hold${selected.pauseCategory ? ` — ${selected.pauseCategory}` : ''}${selected.pauseReason ? `: ${selected.pauseReason}` : ''}`;
-    else if (st.kind === 'move') phaseText = `${st.icon} ${st.label}: ${st.segment?.from.name} → ${st.segment?.to.name}`;
+    if (!started) phaseText = `En attente d’enlèvement · durée du trajet ${formatHours(live.tl.totalHours)}`;
+    else if (selected.isPaused) phaseText = `En pause${selected.pauseCategory ? ` — ${selected.pauseCategory}` : ''}${selected.pauseReason ? ` : ${selected.pauseReason}` : ''}`;
+    else if (st.kind === 'move') phaseText = `${st.icon} ${st.label} : ${st.segment?.from.name} → ${st.segment?.to.name}`;
     else phaseText = `${st.icon} ${st.label} · ${st.name}`;
   }
 
@@ -382,24 +382,24 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
 
       <div className="flex items-center justify-between mb-3 flex-shrink-0 gap-2">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-[#0a192f]">Live Tracking Map</h2>
-          <p className="text-xs text-gray-400">{active.length} shipments · {moving} on the move or awaiting pickup</p>
+          <h2 className="text-lg sm:text-xl font-bold text-[#0a192f]">Carte de suivi en direct</h2>
+          <p className="text-xs text-gray-400">{active.length} expéditions · {moving} en mouvement ou en attente d’enlèvement</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={onRefresh} className="flex items-center gap-1 text-xs bg-white px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600"><RefreshCw size={13} /> Refresh</button>
-          <span className="hidden sm:flex items-center gap-1 text-xs text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200"><span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />Live</span>
+          <button onClick={onRefresh} className="flex items-center gap-1 text-xs bg-white px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600"><RefreshCw size={13} /> Actualiser</button>
+          <span className="hidden sm:flex items-center gap-1 text-xs text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200"><span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />En direct</span>
         </div>
       </div>
 
       <div className="flex sm:hidden gap-1 mb-3 bg-gray-100 p-1 rounded-lg flex-shrink-0">
-        <button onClick={() => setMobileTab('list')} className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-medium ${mobileTab === 'list' ? 'bg-white shadow text-[#0a192f]' : 'text-gray-500'}`}><List size={13} /> Shipments</button>
-        <button onClick={() => setMobileTab('map')} className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-medium ${mobileTab === 'map' ? 'bg-white shadow text-[#0a192f]' : 'text-gray-500'}`}><MapIcon size={13} /> Map</button>
+        <button onClick={() => setMobileTab('list')} className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-medium ${mobileTab === 'list' ? 'bg-white shadow text-[#0a192f]' : 'text-gray-500'}`}><List size={13} /> Expéditions</button>
+        <button onClick={() => setMobileTab('map')} className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-medium ${mobileTab === 'map' ? 'bg-white shadow text-[#0a192f]' : 'text-gray-500'}`}><MapIcon size={13} /> Carte</button>
       </div>
 
       {!MAPBOX_TOKEN ? (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-6 text-center">
-          <p className="text-amber-800 font-medium mb-1">Mapbox token required</p>
-          <p className="text-amber-600 text-sm">Add VITE_MAPBOX_TOKEN to .env.local and restart the dev server.</p>
+          <p className="text-amber-800 font-medium mb-1">Jeton Mapbox requis</p>
+          <p className="text-amber-600 text-sm">Ajoutez VITE_MAPBOX_TOKEN dans .env.local et redémarrez le serveur.</p>
         </div>
       ) : (
         <div className="flex gap-4 flex-1 min-h-0">
@@ -408,13 +408,13 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
             <div className="p-3 border-b border-gray-100 flex-shrink-0">
               <div className="relative">
                 <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter by ID, city, name…"
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filtrer par n°, ville, nom…"
                   className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg outline-none focus:border-blue-400" />
               </div>
             </div>
             <div className="flex-1 overflow-y-auto">
               {visible.length === 0
-                ? <div className="p-8 text-center text-sm text-gray-400">{search.trim() ? 'No shipments match that search' : 'No shipments yet'}</div>
+                ? <div className="p-8 text-center text-sm text-gray-400">{search.trim() ? 'Aucune expédition ne correspond à cette recherche' : 'Aucune expédition pour le moment'}</div>
                 : visible.map((s) => <ShipmentCard key={s.trackingId} s={s} selected={s.trackingId === selectedId} onSelect={selectShipment} />)}
             </div>
           </div>
@@ -434,7 +434,7 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
                   ))}
                 </div>
                 {MAP_STYLES[mapStyle].standard && (
-                  <div className="flex gap-1 bg-[#0f172a]/85 backdrop-blur p-1 rounded-lg shadow-lg" title="Lighting">
+                  <div className="flex gap-1 bg-[#0f172a]/85 backdrop-blur p-1 rounded-lg shadow-lg" title="Éclairage">
                     {LIGHT_PRESETS.map((p) => (
                       <button key={p} onClick={() => setLight(p)} title={p}
                         className={`w-7 h-6 rounded-md text-xs ${light === p ? 'bg-white' : 'hover:bg-white/10'}`}>
@@ -444,37 +444,37 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
                   </div>
                 )}
                 <div className="flex gap-1">
-                  <button onClick={() => setExpanded((e) => !e)} title={expanded ? 'Shrink map' : 'Expand map'} className="w-8 h-8 bg-white rounded-lg shadow-lg flex items-center justify-center text-gray-600 hover:text-[#0a192f]">
+                  <button onClick={() => setExpanded((e) => !e)} title={expanded ? 'Réduire la carte' : 'Agrandir la carte'} className="w-8 h-8 bg-white rounded-lg shadow-lg flex items-center justify-center text-gray-600 hover:text-[#0a192f]">
                     {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                   </button>
-                  <button onClick={toggleTilt} title={tilted ? 'Flat view' : '3D view'} className={`h-8 px-2 rounded-lg shadow-lg text-[11px] font-bold ${tilted ? 'bg-blue-600 text-white' : 'bg-white text-gray-600'}`}>
+                  <button onClick={toggleTilt} title={tilted ? 'Vue plane' : 'Vue 3D'} className={`h-8 px-2 rounded-lg shadow-lg text-[11px] font-bold ${tilted ? 'bg-blue-600 text-white' : 'bg-white text-gray-600'}`}>
                     {tilted ? '3D' : '2D'}
                   </button>
                   {vehicle && (
                     <>
-                      <button onClick={() => setFollow((f) => !f)} title={follow ? 'Stop following' : 'Follow vehicle'}
+                      <button onClick={() => setFollow((f) => !f)} title={follow ? 'Arrêter le suivi' : 'Suivre le véhicule'}
                         className={`h-8 px-2 rounded-lg shadow-lg flex items-center gap-1 text-[11px] font-semibold ${follow ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:text-[#0a192f]'}`}>
-                        <LocateFixed size={14} /> {follow ? 'Following' : 'Follow'}
+                        <LocateFixed size={14} /> {follow ? 'Suivi actif' : 'Suivre'}
                       </button>
-                      <button onClick={showWholeRoute} title="Show whole route" className="h-8 px-2 bg-white rounded-lg shadow-lg text-[11px] font-semibold text-gray-600 hover:text-[#0a192f]">
-                        Route
+                      <button onClick={showWholeRoute} title="Afficher tout l’itinéraire" className="h-8 px-2 bg-white rounded-lg shadow-lg text-[11px] font-semibold text-gray-600 hover:text-[#0a192f]">
+                        Trajet
                       </button>
                     </>
                   )}
                 </div>
               </div>
               <div className="absolute bottom-9 left-3 z-10 bg-[#0f172a]/90 backdrop-blur px-3 py-1.5 rounded-lg shadow text-[10px] text-gray-200 flex gap-3 flex-wrap">
-                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.road }} />Truck</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.air }} />Flight</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded border-t border-dashed" style={{ borderColor: MODE_COLORS.sea }} />Vessel</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: DONE_COLOR }} />Completed</span>
+                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.road }} />Camion</span>
+                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.air }} />Vol</span>
+                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded border-t border-dashed" style={{ borderColor: MODE_COLORS.sea }} />Navire</span>
+                <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: DONE_COLOR }} />Parcouru</span>
               </div>
               {(mapPickActive || panel === 'position') && (
                 <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-sky-600 text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg shadow">
-                  {mapPickActive ? 'Click near the airport you want to add' : 'Click the route to move the shipment there'}
+                  {mapPickActive ? 'Cliquez près de l’aéroport que vous souhaitez ajouter' : 'Cliquez sur le trajet pour y déplacer l’expédition'}
                 </div>
               )}
-              {!selected && <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"><div className="bg-white/90 px-6 py-3 rounded-xl shadow text-sm font-medium text-gray-500">← Select a shipment</div></div>}
+              {!selected && <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"><div className="bg-white/90 px-6 py-3 rounded-xl shadow text-sm font-medium text-gray-500">← Sélectionnez une expédition</div></div>}
             </div>
 
             <AnimatePresence>
@@ -490,26 +490,26 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
                       <button
                         onClick={() => setPauseTarget(selected)}
                         disabled={airborne}
-                        title={airborne ? 'The aircraft is airborne — divert it or wait until it lands' : undefined}
+                        title={airborne ? 'L’appareil est en vol — déroutez-le ou attendez l’atterrissage' : undefined}
                         className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border disabled:opacity-50 disabled:cursor-not-allowed ${selected.isPaused ? 'bg-green-50 text-green-700 hover:bg-green-100 border-green-200' : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border-amber-200'}`}>
-                        {selected.isPaused ? <><Play size={12} /> Resume</> : <><Pause size={12} /> {airborne ? 'Airborne' : 'Pause'}</>}
+                        {selected.isPaused ? <><Play size={12} /> Reprendre</> : <><Pause size={12} /> {airborne ? 'En vol' : 'Mettre en pause'}</>}
                       </button>
                     )}
                   </div>
 
                   <div className={`px-4 py-2 text-xs font-semibold border-b ${selected.isPaused ? 'bg-amber-50 text-amber-800 border-amber-100' : 'bg-slate-50 text-slate-700 border-slate-100'}`}>
-                    {phaseText || 'No route data for this shipment.'}
+                    {phaseText || 'Aucune donnée d’itinéraire pour cette expédition.'}
                   </div>
 
                   <div className="px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div><p className="text-gray-400 uppercase text-[10px]">Status</p><p className="font-semibold text-[#0a192f]">{STATUS_LABELS[selected.status]}</p></div>
-                    <div><p className="text-gray-400 uppercase text-[10px]">Progress</p><p className="font-semibold text-[#0a192f]">{progressPct.toFixed(1)}%</p></div>
-                    <div><p className="text-gray-400 uppercase text-[10px]">Arrival</p><p className="font-semibold text-blue-600">{selected.isPaused ? 'On hold' : formatDateTime(eta)}</p></div>
-                    <div><p className="text-gray-400 uppercase text-[10px]">Time left</p><p className="font-semibold text-[#0a192f]">{live ? (selected.isPaused ? `${formatHours(remaining)} after resume` : formatHours(remaining)) : '—'}</p></div>
-                    <div><p className="text-gray-400 uppercase text-[10px]">Speed</p><p className="font-semibold text-[#0a192f]">{live && started && !selected.isPaused && live.state.kind === 'move' ? `${live.state.segment?.speedKmh || '—'} km/h` : '0 km/h'}</p></div>
-                    <div><p className="text-gray-400 uppercase text-[10px]">Distance</p><p className="font-semibold text-[#0a192f]">{raw?.route_distance ? `${Math.round(Number(raw.route_distance) / 1000).toLocaleString()} km` : '—'}</p></div>
-                    <div><p className="text-gray-400 uppercase text-[10px]">Cargo</p><p className="font-semibold text-[#0a192f]">{selected.type} · {selected.weight}</p></div>
-                    <div><p className="text-gray-400 uppercase text-[10px]">Courier</p><p className="font-semibold text-[#0a192f] truncate">{selected.courierName}</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Statut</p><p className="font-semibold text-[#0a192f]">{STATUS_LABELS[selected.status]}</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Progression</p><p className="font-semibold text-[#0a192f]">{progressPct.toFixed(1)}%</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Arrivée</p><p className="font-semibold text-blue-600">{selected.isPaused ? 'En pause' : formatDateTime(eta)}</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Temps restant</p><p className="font-semibold text-[#0a192f]">{live ? (selected.isPaused ? `${formatHours(remaining)} après reprise` : formatHours(remaining)) : '—'}</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Vitesse</p><p className="font-semibold text-[#0a192f]">{live && started && !selected.isPaused && live.state.kind === 'move' ? `${live.state.segment?.speedKmh || '—'} km/h` : '0 km/h'}</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Distance</p><p className="font-semibold text-[#0a192f]">{raw?.route_distance ? `${Math.round(Number(raw.route_distance) / 1000).toLocaleString('fr-FR')} km` : '—'}</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Cargaison</p><p className="font-semibold text-[#0a192f]">{CARGO_TYPE_LABELS[selected.type] || selected.type} · {selected.weight}</p></div>
+                    <div><p className="text-gray-400 uppercase text-[10px]">Coursier</p><p className="font-semibold text-[#0a192f] truncate">{selected.courierName}</p></div>
                   </div>
                   <div className="px-4 pb-3">
                     <div className="w-full bg-gray-200 rounded-full h-2">
@@ -519,9 +519,9 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
 
                   <div className="px-4 border-t border-gray-100 flex gap-1 overflow-x-auto">
                     {([
-                      ['journey', '🧭 Journey'],
-                      ...(started ? [['position', finished ? '↩️ Re-open' : '📍 Move shipment']] : []),
-                      ...(live && !finished ? [['transit', isAir ? '✈️ Stops & layovers' : '🛑 Scheduled stops']] : []),
+                      ['journey', '🧭 Trajet'],
+                      ...(started ? [['position', finished ? '↩️ Rouvrir' : '📍 Déplacer l’expédition']] : []),
+                      ...(live && !finished ? [['transit', isAir ? '✈️ Arrêts et escales' : '🛑 Arrêts programmés']] : []),
                     ] as [typeof panel, string][]).map(([id, label]) => (
                       <button key={id} onClick={() => setPanel(panel === id ? null : id)}
                         className={`px-3 py-2 text-xs font-semibold border-b-2 whitespace-nowrap ${panel === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
@@ -559,7 +559,7 @@ const TrackMap: React.FC<TrackMapProps> = ({ shipments, onRefresh }) => {
                     </div>
                   )}
                   {!live && (
-                    <p className="px-4 py-3 text-xs text-gray-400 border-t border-gray-50 flex items-center gap-1"><Edit size={12} /> This shipment has no route yet.</p>
+                    <p className="px-4 py-3 text-xs text-gray-400 border-t border-gray-50 flex items-center gap-1"><Edit size={12} /> Cette expédition n’a pas encore d’itinéraire.</p>
                   )}
                 </motion.div>
               )}

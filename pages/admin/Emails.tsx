@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Search, Send, X, Eye, Trash2, Clock, CheckCircle, XCircle, AlertCircle, Loader2, Edit3, ChevronDown } from 'lucide-react';
+import { Mail, Search, Send, X, Eye, Trash2, Clock, CheckCircle, XCircle, Loader2, Edit3 } from 'lucide-react';
 import * as api from '../../services/api';
 import useEscapeKey from './components/useEscapeKey';
 import { useDebounced } from './components/useDebounced';
@@ -20,9 +20,16 @@ interface EmailDraft {
 }
 
 const statusConfig: Record<string, { color: string; icon: React.ReactNode; label: string }> = {
-  draft: { color: 'bg-amber-100 text-amber-700', icon: <Clock size={12} />, label: 'Draft' },
-  sent: { color: 'bg-green-100 text-green-700', icon: <CheckCircle size={12} />, label: 'Sent' },
-  cancelled: { color: 'bg-gray-100 text-gray-500', icon: <XCircle size={12} />, label: 'Cancelled' },
+  draft: { color: 'bg-amber-100 text-amber-700', icon: <Clock size={12} />, label: 'Brouillon' },
+  sent: { color: 'bg-green-100 text-green-700', icon: <CheckCircle size={12} />, label: 'Envoyé' },
+  cancelled: { color: 'bg-gray-100 text-gray-500', icon: <XCircle size={12} />, label: 'Annulé' },
+};
+
+const TYPE_LABELS: Record<string, string> = {
+  tracking_update: 'Suivi',
+  status_change: 'Statut',
+  pause: 'Pause',
+  creation: 'Création',
 };
 
 const Emails: React.FC = () => {
@@ -49,7 +56,7 @@ const Emails: React.FC = () => {
       setDrafts(res.drafts || []);
       setCounts(res.counts || {});
     } catch (err: any) {
-      setError(err.message || 'Failed to load emails.');
+      setError(err.message || 'Échec du chargement des e-mails.');
     } finally {
       setLoading(false);
     }
@@ -58,7 +65,7 @@ const Emails: React.FC = () => {
   useEffect(() => { fetchDrafts(); }, [statusFilter, debouncedSearch]);
 
   const handleSend = async (id: number) => {
-    if (!confirm('Are you sure you want to send this email?')) return;
+    if (!confirm('Voulez-vous vraiment envoyer cet e-mail ?')) return;
     setSending(id);
     try {
       const res = await api.emails.adminSendDraft(id);
@@ -67,75 +74,74 @@ const Emails: React.FC = () => {
       setSelectedDraft(null);
       setPreviewDraft(null);
     } catch (err: any) {
-      setError(err.message || 'Failed to send the email.');
+      setError(err.message || "Échec de l'envoi de l'e-mail.");
     } finally {
       setSending(null);
     }
   };
 
   const handleCancel = async (id: number) => {
-    if (!confirm('Cancel this email draft?')) return;
+    if (!confirm('Annuler ce brouillon d\'e-mail ?')) return;
     try {
       await api.emails.adminCancelDraft(id);
       fetchDrafts();
       setSelectedDraft(null);
       setPreviewDraft(null);
     } catch (err: any) {
-      setError(err.message || 'Failed to cancel the draft.');
+      setError(err.message || "Échec de l'annulation du brouillon.");
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Permanently delete this email?')) return;
+    if (!confirm('Supprimer définitivement cet e-mail ?')) return;
     try {
       await api.emails.adminDeleteDraft(id);
       if (previewDraft?.id === id) setPreviewDraft(null);
       fetchDrafts();
     } catch (err: any) {
-      setError(err.message || 'Failed to delete the email.');
+      setError(err.message || "Échec de la suppression de l'e-mail.");
     }
   };
 
   const handleUpdateSubject = async (id: number) => {
-    if (!editSubject.trim()) { setError('The subject cannot be empty.'); return; }
+    if (!editSubject.trim()) { setError("L'objet ne peut pas être vide."); return; }
     try {
       await api.emails.adminUpdateDraft(id, { subject: editSubject.trim() });
       fetchDrafts();
       setSelectedDraft(null);
     } catch (err: any) {
-      setError(err.message || 'Failed to update the draft.');
+      setError(err.message || 'Échec de la mise à jour du brouillon.');
     }
   };
 
   const formatDate = (d: string) => {
     if (!d) return '-';
-    return new Date(d).toLocaleString('en-US', {
+    return new Date(d).toLocaleString('fr-FR', {
       month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
     });
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
-        <h2 className="text-xl sm:text-2xl font-bold text-[#0a192f]">Email Management</h2>
-        <p className="text-sm text-gray-500">Review and approve outgoing emails before they are sent to clients</p>
+        <h2 className="text-xl sm:text-2xl font-bold text-[#0a192f]">Gestion des e-mails</h2>
+        <p className="text-sm text-gray-500">Vérifiez et validez les e-mails sortants avant leur envoi aux clients</p>
       </div>
 
       {error && (
         <div className="flex items-center justify-between bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg">
           {error}
-          <button onClick={() => setError('')} aria-label="Dismiss"><X size={14} /></button>
+          <button onClick={() => setError('')} aria-label="Fermer"><X size={14} /></button>
         </div>
       )}
 
       {/* Status Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { key: 'draft', label: 'Pending', icon: <Clock size={16} />, count: counts.draft_count || 0, color: 'text-amber-600 bg-amber-50 border-amber-200' },
-          { key: 'sent', label: 'Sent', icon: <CheckCircle size={16} />, count: counts.sent_count || 0, color: 'text-green-600 bg-green-50 border-green-200' },
-          { key: 'cancelled', label: 'Cancelled', icon: <XCircle size={16} />, count: counts.cancelled_count || 0, color: 'text-gray-600 bg-gray-50 border-gray-200' },
-          { key: 'all', label: 'All', icon: <Mail size={16} />, count: counts.total || 0, color: 'text-blue-600 bg-blue-50 border-blue-200' },
+          { key: 'draft', label: 'En attente', icon: <Clock size={16} />, count: counts.draft_count || 0, color: 'text-amber-600 bg-amber-50 border-amber-200' },
+          { key: 'sent', label: 'Envoyés', icon: <CheckCircle size={16} />, count: counts.sent_count || 0, color: 'text-green-600 bg-green-50 border-green-200' },
+          { key: 'cancelled', label: 'Annulés', icon: <XCircle size={16} />, count: counts.cancelled_count || 0, color: 'text-gray-600 bg-gray-50 border-gray-200' },
+          { key: 'all', label: 'Tous', icon: <Mail size={16} />, count: counts.total || 0, color: 'text-blue-600 bg-blue-50 border-blue-200' },
         ].map(card => (
           <button
             key={card.key}
@@ -159,29 +165,27 @@ const Emails: React.FC = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by recipient, subject..."
+          placeholder="Rechercher par destinataire, objet..."
           className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:border-[#0a192f] focus:ring-1 focus:ring-[#0a192f] outline-none"
         />
       </div>
 
-      {/* Loading */}
       {loading && (
         <div className="flex items-center justify-center py-12">
           <Loader2 size={24} className="animate-spin text-blue-600" />
         </div>
       )}
 
-      {/* Email List */}
       {!loading && (
         <div className="bg-white rounded-lg border border-gray-100 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="bg-gray-50/80 border-b border-gray-100">
-                  <th className="text-left px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Recipient</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">Subject</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Destinataire</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">Objet</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Type</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Statut</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">Date</th>
                   <th className="text-right px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
@@ -199,7 +203,7 @@ const Emails: React.FC = () => {
                         <p className="text-sm text-gray-600 truncate max-w-[250px]">{draft.subject}</p>
                       </td>
                       <td className="px-4 py-4 hidden lg:table-cell">
-                        <span className="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full font-medium capitalize">{draft.type.replace('_', ' ')}</span>
+                        <span className="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full font-medium">{TYPE_LABELS[draft.type] || draft.type.replace('_', ' ')}</span>
                       </td>
                       <td className="px-4 py-4">
                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full ${sc.color}`}>
@@ -208,32 +212,32 @@ const Emails: React.FC = () => {
                       </td>
                       <td className="px-4 py-4 hidden sm:table-cell">
                         <p className="text-xs text-gray-500">{formatDate(draft.created_at)}</p>
-                        {draft.sent_at && <p className="text-xs text-green-600 mt-0.5">Sent: {formatDate(draft.sent_at)}</p>}
+                        {draft.sent_at && <p className="text-xs text-green-600 mt-0.5">Envoyé : {formatDate(draft.sent_at)}</p>}
                       </td>
                       <td className="px-4 sm:px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => setPreviewDraft(draft)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="Preview">
+                          <button onClick={() => setPreviewDraft(draft)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="Aperçu">
                             <Eye size={16} />
                           </button>
                           {draft.status === 'draft' && (
                             <>
-                              <button onClick={() => { setSelectedDraft(draft); setEditSubject(draft.subject); }} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-blue-600" title="Edit">
+                              <button onClick={() => { setSelectedDraft(draft); setEditSubject(draft.subject); }} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-blue-600" title="Modifier">
                                 <Edit3 size={16} />
                               </button>
                               <button
                                 onClick={() => handleSend(draft.id)}
                                 disabled={sending === draft.id}
                                 className="p-2 hover:bg-green-50 rounded-lg text-green-600 hover:text-green-700 disabled:opacity-40"
-                                title="Send"
+                                title="Envoyer"
                               >
                                 {sending === draft.id ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                               </button>
-                              <button onClick={() => handleCancel(draft.id)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-amber-600" title="Cancel">
+                              <button onClick={() => handleCancel(draft.id)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-amber-600" title="Annuler">
                                 <XCircle size={16} />
                               </button>
                             </>
                           )}
-                          <button onClick={() => handleDelete(draft.id)} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600" title="Delete">
+                          <button onClick={() => handleDelete(draft.id)} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600" title="Supprimer">
                             <Trash2 size={16} />
                           </button>
                         </div>
@@ -242,7 +246,7 @@ const Emails: React.FC = () => {
                   );
                 })}
                 {drafts.length === 0 && (
-                  <tr><td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-400">No email drafts found.</td></tr>
+                  <tr><td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-400">Aucun brouillon d'e-mail trouvé.</td></tr>
                 )}
               </tbody>
             </table>
@@ -255,16 +259,16 @@ const Emails: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setSelectedDraft(null)}>
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h3 className="text-lg font-bold text-[#0a192f]">Edit Email Draft</h3>
+              <h3 className="text-lg font-bold text-[#0a192f]">Modifier le brouillon</h3>
               <button onClick={() => setSelectedDraft(null)} className="p-1 hover:bg-gray-100 rounded-lg"><X size={20} className="text-gray-500" /></button>
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Recipient</label>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Destinataire</label>
                 <input type="text" value={selectedDraft.recipient_email} readOnly className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm bg-gray-50" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Subject</label>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Objet</label>
                 <input
                   type="text"
                   value={editSubject}
@@ -274,13 +278,13 @@ const Emails: React.FC = () => {
               </div>
               {selectedDraft.related_tracking_id && (
                 <div className="bg-blue-50 p-3 rounded-lg">
-                  <p className="text-xs text-blue-600 font-medium">Related Shipment: <span className="font-mono">{selectedDraft.related_tracking_id}</span></p>
+                  <p className="text-xs text-blue-600 font-medium">Expédition associée : <span className="font-mono">{selectedDraft.related_tracking_id}</span></p>
                 </div>
               )}
               <div className="flex gap-3 pt-2">
-                <button onClick={() => setSelectedDraft(null)} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Cancel</button>
+                <button onClick={() => setSelectedDraft(null)} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Annuler</button>
                 <button onClick={() => handleUpdateSubject(selectedDraft.id)} className="flex-1 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-500 flex items-center justify-center gap-2">
-                  <Edit3 size={14} /> Save Changes
+                  <Edit3 size={14} /> Enregistrer
                 </button>
                 <button
                   onClick={() => handleSend(selectedDraft.id)}
@@ -288,7 +292,7 @@ const Emails: React.FC = () => {
                   className="flex-1 px-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-500 disabled:opacity-40 flex items-center justify-center gap-2"
                 >
                   {sending === selectedDraft.id ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                  Send Now
+                  Envoyer
                 </button>
               </div>
             </div>
@@ -302,19 +306,18 @@ const Emails: React.FC = () => {
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <div>
-                <h3 className="text-lg font-bold text-[#0a192f]">Email Preview</h3>
-                <p className="text-xs text-gray-500 mt-0.5">To: {previewDraft.recipient_email}</p>
+                <h3 className="text-lg font-bold text-[#0a192f]">Aperçu de l'e-mail</h3>
+                <p className="text-xs text-gray-500 mt-0.5">À : {previewDraft.recipient_email}</p>
               </div>
               <button onClick={() => setPreviewDraft(null)} className="p-1 hover:bg-gray-100 rounded-lg"><X size={20} className="text-gray-500" /></button>
             </div>
             <div className="p-6">
               <div className="bg-gray-50 rounded-lg p-3 mb-4">
-                <p className="text-xs text-gray-500 uppercase font-medium mb-1">Subject</p>
+                <p className="text-xs text-gray-500 uppercase font-medium mb-1">Objet</p>
                 <p className="text-sm font-medium text-[#0a192f]">{previewDraft.subject}</p>
               </div>
-              {/* Sandboxed: stored email HTML can never run scripts inside the admin. */}
               <iframe
-                title="Email preview"
+                title="Aperçu de l'e-mail"
                 sandbox=""
                 srcDoc={previewDraft.html_body}
                 className="w-full h-[60vh] border border-gray-200 rounded-lg bg-white"
@@ -322,7 +325,7 @@ const Emails: React.FC = () => {
               {previewDraft.status === 'draft' && (
                 <div className="flex gap-3 mt-4 pt-4 border-t border-gray-100">
                   <button onClick={() => handleCancel(previewDraft.id)} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 flex items-center justify-center gap-2">
-                    <XCircle size={14} /> Cancel Draft
+                    <XCircle size={14} /> Annuler le brouillon
                   </button>
                   <button
                     onClick={() => handleSend(previewDraft.id)}
@@ -330,7 +333,7 @@ const Emails: React.FC = () => {
                     className="flex-1 px-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-500 disabled:opacity-40 flex items-center justify-center gap-2"
                   >
                     {sending === previewDraft.id ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                    Approve & Send
+                    Approuver et envoyer
                   </button>
                 </div>
               )}

@@ -60,7 +60,7 @@ const publicLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many requests. Please slow down.' },
+  message: { error: 'Trop de requêtes. Veuillez ralentir.' },
 });
 
 app.use(express.json({ limit: '2mb' }));
@@ -91,32 +91,32 @@ app.use('/api/settings', settingsRoutes);
 
 // Root route — minimal, no API map exposed
 app.get('/', (req, res) => {
-  res.json({ name: 'Next Trace Logistics API', status: 'running' });
+  res.json({ name: 'API Global Express Logistics', status: 'running' });
 });
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0', name: 'Next Trace Logistics API' });
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0', name: 'API Global Express Logistics' });
 });
 
 // 404 handler — don't reflect the URL back (prevents reflected content attacks)
 app.use((req, res) => {
-  res.status(404).json({ error: 'Not found.' });
+  res.status(404).json({ error: 'Ressource introuvable.' });
 });
 
 // Error handler — never leak stack traces
 app.use((err, req, res, next) => {
   if (err.message === 'Blocked by CORS') {
-    return res.status(403).json({ error: 'Origin not allowed.' });
+    return res.status(403).json({ error: 'Origine non autorisée.' });
   }
   console.error('Unhandled error:', err.message);
-  res.status(500).json({ error: 'Internal server error.' });
+  res.status(500).json({ error: 'Erreur interne du serveur.' });
 });
 
 // ─── START SERVER ────────────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'production') {
   app.listen(PORT, () => {
-    console.log(`\n🚀 Next Trace Logistics API Server running on http://localhost:${PORT}`);
+    console.log(`\n🚀 Serveur API Global Express Logistics démarré sur http://localhost:${PORT}`);
     console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
     console.log(`\nAPI Endpoints:`);
     console.log(`  POST   /api/auth/register`);

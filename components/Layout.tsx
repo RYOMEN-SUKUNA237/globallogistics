@@ -1,22 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ArrowRight, Phone, Mail, MapPin, Facebook, Twitter, Linkedin, Instagram, ChevronUp } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-const logoImg = '/icon.jpg';
+import { useLocation, useNavigate } from 'react-router-dom';
+const logoImg = '/logo.jpg';
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
 const navLinks = [
-  { label: 'Home', href: '#home' },
-  { label: 'About Us', href: '#about' },
+  { label: 'Accueil', href: '#home' },
+  { label: 'À propos', href: '#about' },
   { label: 'Services', href: '#services' },
-  { label: 'Track & Trace', href: '#track' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Reviews', href: '/reviews' },
+  { label: 'Suivi & Traçabilité', href: '#track' },
+  { label: 'Projets', href: '#projects' },
+  { label: 'Avis', href: '/reviews' },
   { label: 'FAQ', href: '#faq' },
-  { label: 'Contact Us', href: '#contact' },
+  { label: 'Contact', href: '#contact' },
 ];
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
@@ -42,30 +42,25 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    
+
     const id = href.replace('#', '');
-    
-    // Close mobile menu immediately for better UX
     setMobileOpen(false);
-    
-    // Small delay to ensure menu starts closing before scroll
+
     setTimeout(() => {
       const el = document.getElementById(id);
       if (el) {
-        // Use scrollIntoView with options for better mobile support
-        el.scrollIntoView({ 
-          behavior: 'smooth', 
+        el.scrollIntoView({
+          behavior: 'smooth',
           block: 'start',
           inline: 'nearest'
         });
-      } else if (window.location.pathname !== '/') {
-        // Navigate to home page first, then scroll after render
+      } else if (location.pathname !== '/') {
         navigate('/');
         setTimeout(() => {
           const target = document.getElementById(id);
           if (target) {
-            target.scrollIntoView({ 
-              behavior: 'smooth', 
+            target.scrollIntoView({
+              behavior: 'smooth',
               block: 'start',
               inline: 'nearest'
             });
@@ -82,7 +77,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
           <div className="flex items-center gap-6">
             <span className="flex items-center gap-1.5"><Phone className="w-3 h-3" /> +1 (412) 227-3484</span>
-            <span className="flex items-center gap-1.5"><Mail className="w-3 h-3" /> support@nexttracelogistics.com</span>
+            <span className="flex items-center gap-1.5"><Mail className="w-3 h-3" /> support@globalexpresslogistics.com</span>
             <span className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> Wyoming</span>
           </div>
           <div className="flex items-center gap-4">
@@ -110,10 +105,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           <a
             href="/"
             onClick={(e) => { e.preventDefault(); scrollToSection('#home'); }}
-            className="text-xl lg:text-2xl font-bold text-[#0a192f] tracking-tight flex items-center gap-2 flex-shrink-0"
+            className="text-xl lg:text-2xl font-bold text-[#0a192f] tracking-tight flex items-center gap-2.5 flex-shrink-0"
           >
-            <img src={logoImg} alt="Logo" className="w-8 h-8 object-cover rounded-sm" />
-            <span>NEXT TRACE</span>
+            <img src={logoImg} alt="Logo Global Express" className="w-8 h-8 object-cover rounded-sm" />
+            <span>GLOBAL EXPRESS</span>
           </a>
 
           {/* Desktop Links */}
@@ -138,13 +133,13 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               onClick={(e) => { e.preventDefault(); scrollToSection('#contact'); }}
               className="hidden lg:flex px-5 py-2.5 bg-[#0a192f] text-white text-sm font-medium hover:bg-[#112d57] transition-all rounded-sm items-center gap-2 group"
             >
-              Get a Quote
+              Demander un devis
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </a>
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               className="xl:hidden p-2 text-[#0a192f] hover:bg-gray-100 rounded-sm transition-colors"
-              aria-label="Toggle menu"
+              aria-label="Ouvrir le menu"
             >
               {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -179,7 +174,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     onClick={() => scrollToSection('#contact')}
                     className="block w-full text-center px-5 py-3 bg-[#0a192f] text-white text-sm font-medium rounded-sm hover:bg-[#112d57] transition-colors"
                   >
-                    Get a Quote
+                    Demander un devis
                   </button>
                 </div>
               </div>
@@ -202,7 +197,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             exit={{ opacity: 0, scale: 0.5 }}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="fixed bottom-24 right-6 z-50 w-12 h-12 bg-[#0a192f] text-white rounded-full shadow-xl flex items-center justify-center hover:bg-blue-700 transition-colors"
-            aria-label="Scroll to top"
+            aria-label="Haut de page"
           >
             <ChevronUp className="w-5 h-5" />
           </motion.button>
@@ -222,15 +217,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
             {/* Brand */}
             <div className="sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center gap-2 mb-4">
-                <img src={logoImg} alt="Logo" className="w-8 h-8 object-cover rounded-sm" />
-                <span className="text-xl font-bold">NEXT TRACE</span>
+              <div className="flex items-center gap-2.5 mb-4">
+                <img src={logoImg} alt="Logo Global Express" className="w-8 h-8 object-cover rounded-sm" />
+                <span className="text-xl font-bold">GLOBAL EXPRESS</span>
               </div>
               <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                Engineering global connectivity through precision logistics and unrivaled security since 2010.
+                Connectivité mondiale grâce à une logistique de précision et une sécurité inégalée depuis 2010.
               </p>
               <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                Next Trace Logistics — your trusted partner for every mile.
+                Global Express Logistics — votre partenaire de confiance à chaque kilomètre.
               </p>
               <div className="flex items-center gap-3">
                 <a href="#" className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center hover:bg-blue-600 transition-colors"><Facebook className="w-4 h-4" /></a>
@@ -242,7 +237,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
             {/* Quick Links */}
             <div>
-              <h4 className="font-semibold mb-5 text-white text-sm uppercase tracking-wider">Quick Links</h4>
+              <h4 className="font-semibold mb-5 text-white text-sm uppercase tracking-wider">Liens rapides</h4>
               <ul className="space-y-3 text-sm text-gray-400">
                 {navLinks.slice(0, 4).map((link) => (
                   <li key={link.label}>
@@ -260,19 +255,19 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
             {/* Services */}
             <div>
-              <h4 className="font-semibold mb-5 text-white text-sm uppercase tracking-wider">Our Services</h4>
+              <h4 className="font-semibold mb-5 text-white text-sm uppercase tracking-wider">Nos services</h4>
               <ul className="space-y-3 text-sm text-gray-400">
-                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Air Freight</a></li>
-                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Ocean Freight</a></li>
-                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Land Transport</a></li>
-                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Express Courier</a></li>
-                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Warehousing</a></li>
+                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Fret aérien</a></li>
+                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Fret maritime</a></li>
+                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Transport terrestre</a></li>
+                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Courrier express</a></li>
+                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('#services'); }} className="hover:text-white transition-colors">Entreposage</a></li>
               </ul>
             </div>
 
             {/* Contact Info */}
             <div>
-              <h4 className="font-semibold mb-5 text-white text-sm uppercase tracking-wider">Contact Us</h4>
+              <h4 className="font-semibold mb-5 text-white text-sm uppercase tracking-wider">Contactez-nous</h4>
               <ul className="space-y-4 text-sm text-gray-400">
                 <li className="flex items-start gap-3">
                   <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-blue-400" />
@@ -284,7 +279,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 </li>
                 <li className="flex items-center gap-3">
                   <Mail className="w-4 h-4 flex-shrink-0 text-blue-400" />
-                  <span>support@nexttracelogistics.com</span>
+                  <span>support@globalexpresslogistics.com</span>
                 </li>
               </ul>
             </div>
@@ -294,11 +289,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         {/* Bottom Bar */}
         <div className="border-t border-gray-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-gray-500">
-            <p>© {new Date().getFullYear()} Next Trace Logistics. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Global Express Logistics. Tous droits réservés.</p>
             <div className="flex gap-6">
-              <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-              <a href="#" className="hover:text-white transition-colors">Cookie Policy</a>
+              <a href="#" className="hover:text-white transition-colors">Politique de confidentialité</a>
+              <a href="#" className="hover:text-white transition-colors">Conditions d'utilisation</a>
+              <a href="#" className="hover:text-white transition-colors">Politique relative aux cookies</a>
             </div>
           </div>
         </div>

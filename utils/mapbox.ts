@@ -66,7 +66,7 @@ export async function geocodeSearch(query: string): Promise<Array<{ lng: number;
   }
 }
 
-// ─── ROUTE STYLE CONSTANTS (Aura Track Theme) ──────────────────────
+// ─── ROUTE STYLE CONSTANTS (Global Express Theme) ──────────────────
 export const ROUTE_STYLE = {
   color: '#0a192f',          // Navy blue
   width: 5,
@@ -148,7 +148,7 @@ export function formatDuration(seconds: number): string {
   if (hours > 24) {
     const days = Math.floor(hours / 24);
     const remHours = hours % 24;
-    return `${days}d ${remHours}h`;
+    return `${days}j ${remHours}h`;
   }
   if (hours > 0) return `${hours}h ${mins}m`;
   return `${mins}m`;
@@ -159,23 +159,23 @@ export function determineTransportModes(distance: number, cargoType: string): st
   const distKm = distance / 1000;
 
   if (distKm > 5000) {
-    modes.push('Air Freight', 'Ground Transport');
+    modes.push('Fret aérien', 'Transport terrestre');
   } else if (distKm > 1000) {
-    modes.push('Long-Haul Trucking', 'Regional Distribution');
+    modes.push('Transport longue distance', 'Distribution régionale');
   } else if (distKm > 200) {
-    modes.push('Interstate Trucking');
+    modes.push('Transport routier national');
   } else if (distKm > 50) {
-    modes.push('Regional Delivery Van');
+    modes.push('Utilitaire de livraison régionale');
   } else {
-    modes.push('Local Courier');
+    modes.push('Coursier local');
   }
 
-  if (cargoType === 'Fragile') modes.push('Climate-Controlled');
-  if (cargoType === 'Hazardous') modes.push('HazMat Certified');
-  if (cargoType === 'Perishable') modes.push('Refrigerated');
-  if (cargoType === 'Express') modes.push('Priority Express');
+  if (cargoType === 'Fragile') modes.push('Température contrôlée');
+  if (cargoType === 'Hazardous') modes.push('Certifié matières dangereuses');
+  if (cargoType === 'Perishable') modes.push('Réfrigéré');
+  if (cargoType === 'Express') modes.push('Express prioritaire');
 
-  modes.push('Last-Mile Delivery');
+  modes.push('Livraison du dernier kilomètre');
   return modes;
 }
 
@@ -384,10 +384,10 @@ export function computeTimeBasedProgress(s: ShipmentTimeData): number {
 }
 
 export function computeTimeRemaining(s: ShipmentTimeData): string {
-  if (s.status === 'delivered' || s.status === 'returned') return 'Delivered';
-  if (s.status === 'pending') return 'Awaiting pickup';
-  if (s.is_paused) return 'On Hold';
-  if (!s.departed_at || !s.estimated_delivery) return 'Calculating...';
+  if (s.status === 'delivered' || s.status === 'returned') return 'Livré';
+  if (s.status === 'pending') return "En attente d'enlèvement";
+  if (s.is_paused) return 'En pause';
+  if (!s.departed_at || !s.estimated_delivery) return 'Calcul en cours...';
 
   const estStr      = s.estimated_delivery.includes('T')
     ? s.estimated_delivery
@@ -398,16 +398,16 @@ export function computeTimeRemaining(s: ShipmentTimeData): string {
   // Remaining time is simply the duration from now to the estimated delivery date
   const remainingMs = Math.max(0, estimatedMs - nowMs);
 
-  if (remainingMs <= 0) return 'Arriving now';
+  if (remainingMs <= 0) return 'Arrivée imminente';
 
   const totalMins = Math.floor(remainingMs / 60000);
   const days      = Math.floor(totalMins / 1440);
   const hours     = Math.floor((totalMins % 1440) / 60);
   const mins      = totalMins % 60;
 
-  if (days > 0)  return `${days}d ${hours}h remaining`;
-  if (hours > 0) return `${hours}h ${mins}m remaining`;
-  return `${mins}m remaining`;
+  if (days > 0)  return `${days}j ${hours}h restantes`;
+  if (hours > 0) return `${hours}h ${mins}m restantes`;
+  return `${mins}m restantes`;
 }
 
 // ─── MULTI-MODAL ROUTE HELPERS ──────────────────────────────────────
@@ -621,27 +621,27 @@ export interface WeatherData {
 }
 
 const weatherDescriptions: Record<number, { desc: string; icon: string }> = {
-  0: { desc: 'Clear Sky', icon: '☀️' },
-  1: { desc: 'Mainly Clear', icon: '🌤️' },
-  2: { desc: 'Partly Cloudy', icon: '⛅' },
-  3: { desc: 'Overcast', icon: '☁️' },
-  45: { desc: 'Fog', icon: '🌫️' },
-  48: { desc: 'Rime Fog', icon: '🌫️' },
-  51: { desc: 'Light Drizzle', icon: '🌦️' },
-  53: { desc: 'Moderate Drizzle', icon: '🌦️' },
-  55: { desc: 'Dense Drizzle', icon: '🌧️' },
-  61: { desc: 'Light Rain', icon: '🌧️' },
-  63: { desc: 'Moderate Rain', icon: '🌧️' },
-  65: { desc: 'Heavy Rain', icon: '🌧️' },
-  71: { desc: 'Light Snow', icon: '🌨️' },
-  73: { desc: 'Moderate Snow', icon: '🌨️' },
-  75: { desc: 'Heavy Snow', icon: '❄️' },
-  80: { desc: 'Rain Showers', icon: '🌧️' },
-  81: { desc: 'Moderate Showers', icon: '🌧️' },
-  82: { desc: 'Violent Showers', icon: '⛈️' },
-  95: { desc: 'Thunderstorm', icon: '⛈️' },
-  96: { desc: 'Thunderstorm + Hail', icon: '⛈️' },
-  99: { desc: 'Thunderstorm + Heavy Hail', icon: '⛈️' },
+  0: { desc: 'Ciel dégagé', icon: '☀️' },
+  1: { desc: 'Principalement dégagé', icon: '🌤️' },
+  2: { desc: 'Partiellement nuageux', icon: '⛅' },
+  3: { desc: 'Couvert', icon: '☁️' },
+  45: { desc: 'Brouillard', icon: '🌫️' },
+  48: { desc: 'Brouillard givrant', icon: '🌫️' },
+  51: { desc: 'Bruine légère', icon: '🌦️' },
+  53: { desc: 'Bruine modérée', icon: '🌦️' },
+  55: { desc: 'Bruine dense', icon: '🌧️' },
+  61: { desc: 'Pluie légère', icon: '🌧️' },
+  63: { desc: 'Pluie modérée', icon: '🌧️' },
+  65: { desc: 'Forte pluie', icon: '🌧️' },
+  71: { desc: 'Neige légère', icon: '🌨️' },
+  73: { desc: 'Neige modérée', icon: '🌨️' },
+  75: { desc: 'Forte neige', icon: '❄️' },
+  80: { desc: 'Averses de pluie', icon: '🌧️' },
+  81: { desc: 'Averses modérées', icon: '🌧️' },
+  82: { desc: 'Averses violentes', icon: '⛈️' },
+  95: { desc: 'Orage', icon: '⛈️' },
+  96: { desc: 'Orage avec grêle', icon: '⛈️' },
+  99: { desc: 'Orage avec forte grêle', icon: '⛈️' },
 };
 
 export async function fetchWeather(lat: number, lng: number): Promise<WeatherData | null> {
@@ -651,7 +651,7 @@ export async function fetchWeather(lat: number, lng: number): Promise<WeatherDat
     const data = await res.json();
     if (data.current) {
       const code = data.current.weather_code ?? 0;
-      const info = weatherDescriptions[code] || { desc: 'Unknown', icon: '🌡️' };
+      const info = weatherDescriptions[code] || { desc: 'Inconnu', icon: '🌡️' };
       return {
         temperature: Math.round(data.current.temperature_2m),
         windSpeed: Math.round(data.current.wind_speed_10m),

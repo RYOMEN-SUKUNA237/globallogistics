@@ -45,9 +45,9 @@ const AirportPicker: React.FC<Props> = ({ near, actionLabel, busy, onPick }) => 
           return big(a) - big(b) || a.distanceKm - b.distanceKm;
         });
         setAirports(sorted.slice(0, 6));
-        if (sorted.length === 0) setError('No airports with scheduled service found nearby.');
+        if (sorted.length === 0) setError('Aucun aéroport avec liaisons régulières trouvé à proximité.');
       })
-      .catch((e) => !cancelled && setError(e.message || 'Airport lookup failed.'))
+      .catch((e) => !cancelled && setError(e.message || 'Échec de la recherche d’aéroport.'))
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
   }, [center?.lat, center?.lng]);
@@ -58,15 +58,15 @@ const AirportPicker: React.FC<Props> = ({ near, actionLabel, busy, onPick }) => 
         <PlaceInput
           compact
           label=""
-          placeholder="City or country near the airport…"
+          placeholder="Ville ou pays près de l’aéroport…"
           value={place}
           text={text}
           onTextChange={(t) => { setText(t); if (place && t !== place.name) setPlace(null); }}
           onSelect={(p) => { setPlace(p); setText(p.name); }}
         />
       )}
-      {near && <p className="text-[11px] text-gray-500">Airports near {near.label}:</p>}
-      {loading && <p className="text-[11px] text-gray-400 flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Finding airports…</p>}
+      {near && <p className="text-[11px] text-gray-500">Aéroports près de {near.label} :</p>}
+      {loading && <p className="text-[11px] text-gray-400 flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Recherche des aéroports…</p>}
       {error && <p className="text-[11px] text-red-600">{error}</p>}
       {!loading && airports.length > 0 && (
         <div className="space-y-1 max-h-48 overflow-y-auto">
@@ -77,7 +77,7 @@ const AirportPicker: React.FC<Props> = ({ near, actionLabel, busy, onPick }) => 
                   <Plane size={11} className="text-sky-500 flex-shrink-0" /> {label(a)}
                 </p>
                 <p className="text-[10px] text-gray-400">
-                  {Math.round(a.distanceKm)} km away · {a.type === 'large_airport' ? 'major airport' : 'regional airport'}
+                  À {Math.round(a.distanceKm)} km · {a.type === 'large_airport' ? 'grand aéroport' : 'aéroport régional'}
                 </p>
               </div>
               <button type="button" disabled={busy}

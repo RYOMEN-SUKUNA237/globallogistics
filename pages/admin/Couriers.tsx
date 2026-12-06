@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   UserPlus, Search, Copy, CheckCircle, Bike, Car, Truck as TruckIcon, X, Eye, ChevronDown, Loader2, Edit2, Trash2,
 } from 'lucide-react';
-import { Courier } from './types';
+import { Courier, COURIER_STATUS_LABELS, VEHICLE_TYPE_LABELS } from './types';
 import Barcode from '../../components/ui/Barcode';
 import * as api from '../../services/api';
 import useEscapeKey from './components/useEscapeKey';
@@ -74,8 +74,8 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
 
   const save = async () => {
     setFormError('');
-    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim()) return setFormError('Name, email and phone are required.');
-    if (!EMAIL_RE.test(formData.email.trim())) return setFormError('Enter a valid email address.');
+    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim()) return setFormError('Le nom, l\'e-mail et le téléphone sont requis.');
+    if (!EMAIL_RE.test(formData.email.trim())) return setFormError('Saisissez une adresse e-mail valide.');
     const payload = {
       name: formData.name.trim(),
       email: formData.email.trim(),
@@ -106,7 +106,7 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
       }
       onRefresh();
     } catch (err: any) {
-      setFormError(err.message || 'Failed to save the courier.');
+      setFormError(err.message || "Échec de l'enregistrement du livreur.");
     } finally {
       setSaving(false);
     }
@@ -118,7 +118,7 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError('Copy failed — your browser blocked clipboard access.');
+      setError('Copie impossible — votre navigateur a bloqué l\'accès au presse-papiers.');
     }
   };
 
@@ -130,7 +130,7 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
       await api.couriers.updateStatus(courier.courierId, status);
       onRefresh();
     } catch (err: any) {
-      setError(err.message || 'Failed to update the status.');
+      setError(err.message || 'Échec de la mise à jour du statut.');
     } finally {
       setBusyId(null);
     }
@@ -144,7 +144,7 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
       setDeleting(null);
       onRefresh();
     } catch (err: any) {
-      setError(err.message || 'Failed to delete the courier.');
+      setError(err.message || 'Échec de la suppression du livreur.');
     } finally {
       setBusyId(null);
     }
@@ -162,18 +162,18 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#0a192f]">Courier Management</h2>
-          <p className="text-sm text-gray-500">{couriers.length} registered couriers</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0a192f]">Gestion des livreurs</h2>
+          <p className="text-sm text-gray-500">{couriers.length} livreur(s) enregistré(s)</p>
         </div>
         <button onClick={openCreate} className="px-5 py-2.5 bg-[#0a192f] text-white text-sm font-medium rounded-lg hover:bg-[#112d57] flex items-center gap-2 self-start sm:self-auto">
-          <UserPlus size={16} /> Register Courier
+          <UserPlus size={16} /> Enregistrer un livreur
         </button>
       </div>
 
       {error && (
         <div className="flex items-center justify-between bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg">
           {error}
-          <button onClick={() => setError('')} aria-label="Dismiss"><X size={14} /></button>
+          <button onClick={() => setError('')} aria-label="Fermer"><X size={14} /></button>
         </div>
       )}
 
@@ -182,40 +182,40 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <div>
-                <h3 className="text-lg font-bold text-[#0a192f]">{formMode === 'edit' ? 'Edit Courier' : 'Register New Courier'}</h3>
+                <h3 className="text-lg font-bold text-[#0a192f]">{formMode === 'edit' ? 'Modifier le livreur' : 'Enregistrer un nouveau livreur'}</h3>
                 {formMode === 'edit' && editing && <p className="text-xs text-gray-400 font-mono">{editing.courierId}</p>}
-                {formMode === 'create' && <p className="text-xs text-gray-400">The courier ID and barcode are issued when you register.</p>}
+                {formMode === 'create' && <p className="text-xs text-gray-400">L'identifiant et le code-barres sont générés lors de l'enregistrement.</p>}
               </div>
-              <button onClick={() => setFormMode(null)} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Close"><X size={20} className="text-gray-500" /></button>
+              <button onClick={() => setFormMode(null)} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Fermer"><X size={20} className="text-gray-500" /></button>
             </div>
             <div className="p-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div><label className={labelCls}>Full name *</label><input className={inputCls} value={formData.name} onChange={(e) => set('name', e.target.value)} placeholder="John Smith" /></div>
-                <div><label className={labelCls}>Email *</label><input type="email" className={inputCls} value={formData.email} onChange={(e) => set('email', e.target.value)} placeholder="john@example.com" /></div>
-                <div><label className={labelCls}>Phone *</label><input type="tel" className={inputCls} value={formData.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+1 555-0100" /></div>
+                <div><label className={labelCls}>Nom complet *</label><input className={inputCls} value={formData.name} onChange={(e) => set('name', e.target.value)} placeholder="Jean Dupont" /></div>
+                <div><label className={labelCls}>E-mail *</label><input type="email" className={inputCls} value={formData.email} onChange={(e) => set('email', e.target.value)} placeholder="jean@exemple.com" /></div>
+                <div><label className={labelCls}>Téléphone *</label><input type="tel" className={inputCls} value={formData.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+33 6 12 34 56 78" /></div>
                 <div>
-                  <label className={labelCls}>Vehicle type</label>
+                  <label className={labelCls}>Type de véhicule</label>
                   <select className={`${inputCls} bg-white`} value={formData.vehicleType} onChange={(e) => set('vehicleType', e.target.value)}>
-                    <option value="motorcycle">Motorcycle</option>
-                    <option value="bicycle">Bicycle</option>
-                    <option value="car">Car</option>
-                    <option value="van">Van</option>
-                    <option value="truck">Truck</option>
+                    <option value="motorcycle">Moto</option>
+                    <option value="bicycle">Vélo</option>
+                    <option value="car">Voiture</option>
+                    <option value="van">Utilitaire</option>
+                    <option value="truck">Camion</option>
                   </select>
                 </div>
-                <div><label className={labelCls}>License plate</label><input className={inputCls} value={formData.licensePlate} onChange={(e) => set('licensePlate', e.target.value)} placeholder="TX-1234-AB" /></div>
-                <div><label className={labelCls}>Assigned zone</label><input className={inputCls} value={formData.zone} onChange={(e) => set('zone', e.target.value)} placeholder="Downtown Houston" /></div>
-                <div><label className={labelCls}>Emergency contact</label><input className={inputCls} value={formData.emergencyContact} onChange={(e) => set('emergencyContact', e.target.value)} /></div>
+                <div><label className={labelCls}>Plaque d'immatriculation</label><input className={inputCls} value={formData.licensePlate} onChange={(e) => set('licensePlate', e.target.value)} placeholder="AB-123-CD" /></div>
+                <div><label className={labelCls}>Zone assignée</label><input className={inputCls} value={formData.zone} onChange={(e) => set('zone', e.target.value)} placeholder="Paris Centre" /></div>
+                <div><label className={labelCls}>Contact d'urgence</label><input className={inputCls} value={formData.emergencyContact} onChange={(e) => set('emergencyContact', e.target.value)} /></div>
                 <div><label className={labelCls}>Notes</label><input className={inputCls} value={formData.notes} onChange={(e) => set('notes', e.target.value)} /></div>
               </div>
-              {formMode === 'create' && <p className="text-xs text-gray-400">New couriers start as inactive — activate them when they are ready to take shipments.</p>}
+              {formMode === 'create' && <p className="text-xs text-gray-400">Les nouveaux livreurs démarrent en statut inactif — activez-les lorsqu'ils sont prêts à prendre des livraisons.</p>}
               {formError && <p className="text-sm text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">{formError}</p>}
               <div className="flex gap-3 pt-2">
-                <button onClick={() => setFormMode(null)} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Cancel</button>
+                <button onClick={() => setFormMode(null)} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Annuler</button>
                 <button onClick={save} disabled={saving}
                   className="flex-1 px-4 py-2.5 bg-[#0a192f] text-white text-sm font-medium rounded-lg hover:bg-[#112d57] disabled:opacity-40 flex items-center justify-center gap-2">
                   {saving && <Loader2 size={14} className="animate-spin" />}
-                  {formMode === 'edit' ? 'Save changes' : 'Register & generate barcode'}
+                  {formMode === 'edit' ? 'Enregistrer' : 'Créer et générer le code-barres'}
                 </button>
               </div>
             </div>
@@ -230,20 +230,20 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
               {barcodeFor.justRegistered && (
                 <>
                   <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto"><CheckCircle size={32} className="text-green-600" /></div>
-                  <h3 className="text-lg font-bold text-[#0a192f]">Courier registered</h3>
+                  <h3 className="text-lg font-bold text-[#0a192f]">Livreur enregistré</h3>
                 </>
               )}
               <p className="text-sm text-gray-500">{barcodeFor.courier.name}</p>
               <div className="bg-gray-50 rounded-lg p-5 space-y-3">
-                <p className="text-xs text-gray-500 uppercase tracking-wider font-medium">Courier ID & barcode</p>
+                <p className="text-xs text-gray-500 uppercase tracking-wider font-medium">Identifiant et code-barres du livreur</p>
                 <p className="font-mono font-bold text-lg text-[#0a192f]">{barcodeFor.courier.courierId}</p>
                 <div className="flex justify-center"><Barcode value={barcodeFor.courier.courierId} width={250} height={65} /></div>
               </div>
               <div className="flex gap-3">
                 <button onClick={() => copyId(barcodeFor.courier.courierId)} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 flex items-center justify-center gap-2">
-                  <Copy size={14} /> {copied ? 'Copied!' : 'Copy ID'}
+                  <Copy size={14} /> {copied ? 'Copié !' : "Copier l'ID"}
                 </button>
-                <button onClick={() => setBarcodeFor(null)} className="flex-1 px-4 py-2.5 bg-[#0a192f] text-white text-sm font-medium rounded-lg hover:bg-[#112d57]">Done</button>
+                <button onClick={() => setBarcodeFor(null)} className="flex-1 px-4 py-2.5 bg-[#0a192f] text-white text-sm font-medium rounded-lg hover:bg-[#112d57]">Terminé</button>
               </div>
             </div>
           </div>
@@ -253,12 +253,12 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setDeleting(null)}>
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-bold text-[#0a192f]">Delete {deleting.name}?</h3>
-            <p className="text-sm text-gray-600">The courier is removed permanently and unassigned from any shipment that is not yet completed.</p>
+            <h3 className="text-base font-bold text-[#0a192f]">Supprimer {deleting.name} ?</h3>
+            <p className="text-sm text-gray-600">Le livreur est supprimé définitivement et retiré de toute expédition non terminée.</p>
             <div className="flex gap-3">
-              <button onClick={() => setDeleting(null)} className="flex-1 px-4 py-2 border border-gray-200 text-sm rounded-lg">Cancel</button>
+              <button onClick={() => setDeleting(null)} className="flex-1 px-4 py-2 border border-gray-200 text-sm rounded-lg">Annuler</button>
               <button onClick={confirmDelete} disabled={busyId === deleting.courierId} className="flex-1 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg disabled:opacity-50">
-                {busyId === deleting.courierId ? 'Deleting…' : 'Delete courier'}
+                {busyId === deleting.courierId ? 'Suppression…' : 'Supprimer le livreur'}
               </button>
             </div>
           </div>
@@ -269,17 +269,17 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, ID, zone, email or phone…"
+            placeholder="Rechercher par nom, ID, zone, e-mail ou téléphone…"
             className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:border-[#0a192f] focus:ring-1 focus:ring-[#0a192f] outline-none" />
         </div>
         <div className="relative">
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
             className="appearance-none pl-4 pr-10 py-2.5 border border-gray-200 rounded-lg text-sm focus:border-[#0a192f] outline-none bg-white">
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="on-delivery">On delivery</option>
-            <option value="on-break">On break</option>
-            <option value="inactive">Inactive</option>
+            <option value="all">Tous les statuts</option>
+            <option value="active">Actif</option>
+            <option value="on-delivery">En livraison</option>
+            <option value="on-break">En pause</option>
+            <option value="inactive">Inactif</option>
           </select>
           <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         </div>
@@ -290,12 +290,12 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
           <table className="w-full">
             <thead>
               <tr className="bg-gray-50/80 border-b border-gray-100">
-                <th className="text-left px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Courier</th>
+                <th className="text-left px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Livreur</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">ID</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Vehicle</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Véhicule</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">Zone</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Deliveries</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Statut</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Livraisons</th>
                 <th className="text-right px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
@@ -313,15 +313,15 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
                   </td>
                   <td className="px-4 py-4 hidden md:table-cell"><span className="text-xs font-mono text-gray-600 bg-gray-100 px-2 py-1 rounded">{courier.courierId}</span></td>
                   <td className="px-4 py-4 hidden lg:table-cell">
-                    <div className="flex items-center gap-2 text-sm text-gray-600 capitalize">{vehicleIcons[courier.vehicleType]} {courier.vehicleType}{courier.licensePlate ? <span className="text-xs text-gray-400 normal-case">· {courier.licensePlate}</span> : null}</div>
+                    <div className="flex items-center gap-2 text-sm text-gray-600">{vehicleIcons[courier.vehicleType]} {VEHICLE_TYPE_LABELS[courier.vehicleType] || courier.vehicleType}{courier.licensePlate ? <span className="text-xs text-gray-400">· {courier.licensePlate}</span> : null}</div>
                   </td>
                   <td className="px-4 py-4 hidden sm:table-cell"><span className="text-sm text-gray-600">{courier.zone || '—'}</span></td>
                   <td className="px-4 py-4">
                     <select value={courier.status} disabled={busyId === courier.courierId}
                       onChange={(e) => changeStatus(courier, e.target.value)}
-                      aria-label={`Status of ${courier.name}`}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-full border-0 cursor-pointer outline-none capitalize ${statusColors[courier.status]}`}>
-                      {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s.replace('-', ' ')}</option>)}
+                      aria-label={`Statut de ${courier.name}`}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-full border-0 cursor-pointer outline-none ${statusColors[courier.status]}`}>
+                      {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{COURIER_STATUS_LABELS[s]}</option>)}
                     </select>
                   </td>
                   <td className="px-4 py-4 hidden lg:table-cell">
@@ -330,22 +330,22 @@ const Couriers: React.FC<CouriersProps> = ({ couriers, onRefresh }) => {
                   </td>
                   <td className="px-4 sm:px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setBarcodeFor({ courier, justRegistered: false })} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="View barcode"><Eye size={16} /></button>
-                      <button onClick={() => copyId(courier.courierId)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="Copy ID"><Copy size={16} /></button>
-                      <button onClick={() => openEdit(courier)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-blue-600" title="Edit"><Edit2 size={16} /></button>
-                      <button onClick={() => setDeleting(courier)} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600" title="Delete"><Trash2 size={16} /></button>
+                      <button onClick={() => setBarcodeFor({ courier, justRegistered: false })} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="Voir le code-barres"><Eye size={16} /></button>
+                      <button onClick={() => copyId(courier.courierId)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="Copier l'ID"><Copy size={16} /></button>
+                      <button onClick={() => openEdit(courier)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-blue-600" title="Modifier"><Edit2 size={16} /></button>
+                      <button onClick={() => setDeleting(courier)} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600" title="Supprimer"><Trash2 size={16} /></button>
                     </div>
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={7} className="px-6 py-12 text-center text-sm text-gray-400">No couriers found matching your criteria.</td></tr>
+                <tr><td colSpan={7} className="px-6 py-12 text-center text-sm text-gray-400">Aucun livreur ne correspond à vos critères.</td></tr>
               )}
             </tbody>
           </table>
         </div>
       </div>
-      {copied && !barcodeFor && <div className="fixed bottom-4 right-4 z-50 bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-2 rounded-lg shadow">ID copied</div>}
+      {copied && !barcodeFor && <div className="fixed bottom-4 right-4 z-50 bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-2 rounded-lg shadow">Identifiant copié</div>}
     </div>
   );
 };

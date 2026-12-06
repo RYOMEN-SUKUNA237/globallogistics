@@ -22,7 +22,7 @@ router.post('/conversations', async (req, res) => {
     const subject = sanitize(req.body.subject, 200);
 
     if (!visitor_id) {
-      return res.status(400).json({ error: 'visitor_id is required.' });
+      return res.status(400).json({ error: 'visitor_id est requis.' });
     }
 
     // Check if an open conversation already exists for this visitor
@@ -36,7 +36,7 @@ router.post('/conversations', async (req, res) => {
       const { rows: inserted } = await pool.query(
         `INSERT INTO conversations (visitor_id, visitor_name, visitor_email, subject, status)
          VALUES ($1, $2, $3, $4, 'open') RETURNING *`,
-        [visitor_id, visitor_name || 'Visitor', visitor_email || null, subject || null]
+        [visitor_id, visitor_name || 'Visiteur', visitor_email || null, subject || null]
       );
       conversation = inserted[0];
     }
@@ -49,7 +49,7 @@ router.post('/conversations', async (req, res) => {
     res.json({ conversation, messages });
   } catch (err) {
     console.error('Create conversation error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -62,17 +62,17 @@ router.post('/send', async (req, res) => {
     const sender_type = req.body.sender_type;
 
     if (!conversation_id || !content) {
-      return res.status(400).json({ error: 'conversation_id and content are required.' });
+      return res.status(400).json({ error: 'conversation_id et le contenu sont requis.' });
     }
 
     const { rows: convRows } = await pool.query('SELECT * FROM conversations WHERE id = $1', [conversation_id]);
     const conversation = convRows[0];
     if (!conversation) {
-      return res.status(404).json({ error: 'Conversation not found.' });
+      return res.status(404).json({ error: 'Conversation introuvable.' });
     }
 
     const type = sender_type || 'visitor';
-    const name = sender_name || (type === 'admin' ? 'Support Agent' : conversation.visitor_name || 'Visitor');
+    const name = sender_name || (type === 'admin' ? 'Agent du support' : conversation.visitor_name || 'Visiteur');
 
     const { rows: inserted } = await pool.query(
       `INSERT INTO chat_messages (conversation_id, sender_type, sender_name, content, is_read)
@@ -114,7 +114,7 @@ router.post('/send', async (req, res) => {
     res.status(201).json({ message: inserted[0] });
   } catch (err) {
     console.error('Send message error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -127,7 +127,7 @@ router.get('/conversations/:id/messages', async (req, res) => {
     res.json({ messages });
   } catch (err) {
     console.error('Get messages error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -166,7 +166,7 @@ router.get('/admin/conversations', authMiddleware, async (req, res) => {
     res.json({ conversations, unread_total: parseInt(unreadRow.total) || 0 });
   } catch (err) {
     console.error('List conversations error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -175,7 +175,7 @@ router.get('/admin/conversations/:id', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM conversations WHERE id = $1', [req.params.id]);
     const conversation = rows[0];
-    if (!conversation) return res.status(404).json({ error: 'Conversation not found.' });
+    if (!conversation) return res.status(404).json({ error: 'Conversation introuvable.' });
 
     const { rows: messages } = await pool.query(
       `SELECT * FROM chat_messages WHERE conversation_id = $1 ORDER BY created_at ASC`, [req.params.id]
@@ -192,7 +192,7 @@ router.get('/admin/conversations/:id', authMiddleware, async (req, res) => {
     res.json({ conversation, messages });
   } catch (err) {
     console.error('Get conversation error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -202,13 +202,13 @@ router.post('/admin/reply', authMiddleware, async (req, res) => {
     const { conversation_id, content } = req.body;
 
     if (!conversation_id || !content) {
-      return res.status(400).json({ error: 'conversation_id and content are required.' });
+      return res.status(400).json({ error: 'conversation_id et le contenu sont requis.' });
     }
 
     const { rows: convRows } = await pool.query('SELECT * FROM conversations WHERE id = $1', [conversation_id]);
-    if (!convRows[0]) return res.status(404).json({ error: 'Conversation not found.' });
+    if (!convRows[0]) return res.status(404).json({ error: 'Conversation introuvable.' });
 
-    const adminName = req.user.full_name || req.user.username || req.user.email?.split('@')[0] || 'Support Agent';
+    const adminName = req.user.full_name || req.user.username || req.user.email?.split('@')[0] || 'Agent du support';
 
     const { rows: inserted } = await pool.query(
       `INSERT INTO chat_messages (conversation_id, sender_type, sender_name, content, is_read)
@@ -223,7 +223,7 @@ router.post('/admin/reply', authMiddleware, async (req, res) => {
     res.status(201).json({ message: inserted[0] });
   } catch (err) {
     console.error('Admin reply error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -231,10 +231,10 @@ router.post('/admin/reply', authMiddleware, async (req, res) => {
 router.patch('/admin/conversations/:id/close', authMiddleware, async (req, res) => {
   try {
     await pool.query(`UPDATE conversations SET status = 'closed' WHERE id = $1`, [req.params.id]);
-    res.json({ message: 'Conversation closed.' });
+    res.json({ message: 'Conversation fermée.' });
   } catch (err) {
     console.error('Close conversation error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -242,10 +242,10 @@ router.patch('/admin/conversations/:id/close', authMiddleware, async (req, res) 
 router.patch('/admin/conversations/:id/reopen', authMiddleware, async (req, res) => {
   try {
     await pool.query(`UPDATE conversations SET status = 'open' WHERE id = $1`, [req.params.id]);
-    res.json({ message: 'Conversation reopened.' });
+    res.json({ message: 'Conversation rouverte.' });
   } catch (err) {
     console.error('Reopen conversation error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 

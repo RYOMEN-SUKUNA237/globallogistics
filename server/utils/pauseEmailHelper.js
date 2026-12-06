@@ -4,7 +4,7 @@
  * Imported by mailer.js — DO NOT rename without updating that import.
  */
 
-const COMPANY_EMAIL_REF = process.env.COMPANY_EMAIL || 'support@nexttracelogistics.com';
+const COMPANY_EMAIL_REF = process.env.COMPANY_EMAIL || 'support@globalexpresslogistics.com';
 const COMPANY_PHONE_REF = '+1 (412) 227-3484';
 
 /**
@@ -14,95 +14,95 @@ const COMPANY_PHONE_REF = '+1 (412) 227-3484';
  */
 function getPauseCategoryContent(pauseCategory, location) {
   const cat = (pauseCategory || '').toLowerCase();
-  const held = location ? `at <strong>${location}</strong>` : 'at an intermediary transit facility';
+  const held = location ? `à <strong>${location}</strong>` : 'dans une installation de transit intermédiaire';
 
-  if (cat.includes('transit stop') || cat.includes('layover')) {
+  if (cat.includes('transit stop') || cat.includes('layover') || cat.includes('escale')) {
     return {
       emoji: '✈️',
-      label: 'Aircraft Transit Stop',
+      label: 'Escale aérienne programmée',
       color: '#0284c7',
-      headline: 'Aircraft Landed for Scheduled Transit Layover',
-      body: `We wish to inform you that the aircraft transporting your shipment has landed ${held} for a scheduled transit layover. This stop is a planned part of the flight plan for logistics operations, refueling, cargo sorting, and flight clearance procedures.<br><br>
-      The cargo remains secure on board the aircraft or within the airport's secure transit zone. The flight will resume its journey to the final destination once all standard transit procedures are completed.`,
-      action: 'No action is required from you. The shipment will resume active flight status shortly.',
+      headline: 'Appareil posé pour une escale technique programmée',
+      body: `Nous vous informons que l’appareil transportant votre expédition s’est posé ${held} pour une escale de transit planifiée. Cet arrêt fait partie intégrante du plan de vol pour les opérations logistiques, le ravitaillement, le tri du fret et les autorisations aéronautiques.<br><br>
+      La cargaison reste sécurisée à bord de l’appareil ou dans la zone de transit sécurisée de l’aéroport. Le vol poursuivra son trajet vers sa destination finale dès l’achèvement des procédures de transit.`,
+      action: 'Aucune action n’est requise de votre part. L’expédition reprendra son statut de vol actif sous peu.',
       urgency: null,
     };
   }
 
-  if (cat.includes('custom')) {
+  if (cat.includes('custom') || cat.includes('douane') || cat.includes('permit') || cat.includes('permis')) {
     return {
       emoji: '🛃',
-      label: 'Customs & Import Clearance Hold',
+      label: 'Retenue douanière et formalités d’importation',
       color: '#7c3aed',
-      headline: 'Your shipment is currently being processed by Customs authorities',
-      body: `We wish to inform you that your shipment is presently held ${held} pending customs clearance. This is a standard regulatory procedure required by the import authorities of the destination country. Our logistics team is actively liaising with the relevant customs officials to expedite the release of your cargo.<br><br>
-      You may be required to furnish additional documentation such as a commercial invoice, certificate of origin, packing list, or import permits. Please contact us immediately if you have received any communication from customs authorities, or if you require assistance preparing the necessary paperwork.`,
-      action: 'Our compliance team will notify you as soon as your shipment has been cleared and is ready to continue its journey.',
-      urgency: 'Please respond promptly to any customs documentation requests to avoid further delays or storage fees.',
+      headline: 'Votre expédition est en cours de traitement par les autorités douanières',
+      body: `Nous vous informons que votre expédition est actuellement retenue ${held} dans l’attente du dédouanement. Il s’agit d’une procédure réglementaire standard exigée par les autorités d’importation du pays de destination. Notre équipe logistique coordonne activement avec les agents des douanes pour accélérer la mainlevée de votre cargaison.<br><br>
+      Des justificatifs complémentaires peuvent être demandés (facture commerciale, certificat d’origine, liste de colisage ou permis d’importation). Veuillez nous contacter immédiatement si vous avez reçu une notification des douanes ou si vous avez besoin d’aide pour préparer ces documents.`,
+      action: 'Notre équipe conformité vous avertira dès que votre expédition sera dédouanée et prête à poursuivre son acheminement.',
+      urgency: 'Veuillez répondre rapidement à toute demande de documents douaniers afin d’éviter des retards supplémentaires ou des frais de magasinage.',
     };
   }
 
-  if (cat.includes('weather') || cat.includes('hazard')) {
+  if (cat.includes('weather') || cat.includes('hazard') || cat.includes('météo') || cat.includes('intempérie') || cat.includes('danger')) {
     return {
       emoji: '🌪️',
-      label: 'Severe Weather — Transit Suspended',
+      label: 'Intempéries sévères — Transit suspendu',
       color: '#0369a1',
-      headline: 'Transit has been temporarily suspended due to adverse weather conditions',
-      body: `The safety of your cargo and our operational staff is our absolute priority. Your shipment, currently secured ${held}, has been temporarily grounded due to adverse weather conditions along its transit route. This may include severe storms, flooding, extreme temperatures, or other weather-related hazards that make safe transit impossible at this time.<br><br>
-      Our operations team is continuously monitoring meteorological forecasts and liaising with carriers, port authorities, and aviation bodies. Transit will resume at the earliest opportunity once conditions are deemed safe and operations can proceed normally.`,
-      action: 'No action is required from you at this time. We will dispatch an update as soon as operations resume and your shipment is back in transit.',
+      headline: 'Le transit a été temporairement suspendu en raison de conditions météorologiques défavorables',
+      body: `La sécurité de votre cargaison et de nos équipes opérationnelles est notre priorité absolue. Votre expédition, actuellement sécurisée ${held}, est momentanément immobilisée en raison de conditions météorologiques dégradées sur l’itinéraire (orages, inondations, températures extrêmes ou autres aléas rendant le transport risqué).<br><br>
+      Nos opérations surveillent en continu l’évolution météorologique en lien avec les transporteurs, les autorités portuaires et aéronautiques. Le transit reprendra dès que la situation permettra une circulation sûre.`,
+      action: 'Aucune action n’est requise de votre part pour le moment. Vous recevrez une mise à jour dès la reprise de l’acheminement.',
       urgency: null,
     };
   }
 
-  if (cat.includes('security') || cat.includes('inspect')) {
+  if (cat.includes('security') || cat.includes('inspect') || cat.includes('sécurité') || cat.includes('contrôle') || cat.includes('vétérinaire') || cat.includes('quarantaine') || cat.includes('quarantine')) {
     return {
       emoji: '🔒',
-      label: 'Security Inspection — Mandatory Hold',
+      label: 'Contrôle obligatoire — Suspension temporaire',
       color: '#b45309',
-      headline: 'Your shipment has been selected for a mandatory security inspection',
-      body: `We are writing to inform you that your shipment, currently held ${held}, has been flagged for a mandatory security inspection by the relevant transport or border security authorities. This is a routine procedure applied across international shipments and does not necessarily indicate any irregularity with your cargo.<br><br>
-      Our compliance team is fully cooperating with the inspecting authority to ensure the process is completed as efficiently as possible. All packaging and contents will be handled with the utmost care and professionalism. We maintain strict documentation throughout the inspection process.`,
-      action: 'Transit will resume immediately upon successful completion of the security inspection and official release by the authorities.',
-      urgency: 'If you believe there may be items in your shipment that require special declaration, please contact us immediately.',
+      headline: 'Votre expédition fait l’objet d’une inspection obligatoire',
+      body: `Nous vous informons que votre expédition, actuellement retenue ${held}, a été sélectionnée pour un contrôle réglementaire ou de sécurité par les autorités compétentes. Il s’agit d’une procédure de routine appliquée aux expéditions internationales et qui n’indique pas nécessairement une anomalie.<br><br>
+      Notre équipe conformité coopère pleinement avec les inspecteurs afin de finaliser le contrôle dans les meilleurs délais tout en préservant l’intégrité de votre cargaison.`,
+      action: 'Le transit reprendra immédiatement après validation du contrôle et libération officielle par les autorités.',
+      urgency: 'Si vous pensez que votre envoi contient des articles nécessitant une déclaration particulière, contactez-nous sans délai.',
     };
   }
 
-  if (cat.includes('address') || cat.includes('delivery')) {
+  if (cat.includes('address') || cat.includes('delivery') || cat.includes('adresse') || cat.includes('destinataire') || cat.includes('recipient')) {
     return {
       emoji: '📍',
-      label: 'Delivery Address Issue — Urgent Action Required',
+      label: 'Problème d’adresse ou de remise — Action urgente requise',
       color: '#dc2626',
-      headline: 'We are unable to complete delivery due to an address discrepancy',
-      body: `Our delivery team has encountered a critical issue with the destination address for your shipment, which is currently held ${held}. The address on record is either incomplete, unverifiable, inaccessible, or does not match any registered location in our delivery network. This has prevented our courier from completing the final-mile delivery of your cargo.<br><br>
-      To avoid additional storage costs and ensure your shipment reaches you without further delay, we urge you to verify and confirm your correct delivery address at the earliest opportunity. Our customer support team is standing by to assist you with this process.`,
-      action: `Please contact our support team immediately at <a href="mailto:${COMPANY_EMAIL_REF}" style="color:#3b82f6;">${COMPANY_EMAIL_REF}</a> or call ${COMPANY_PHONE_REF} to confirm your delivery address.`,
-      urgency: 'URGENT: Failure to respond within 48 hours may result in the shipment being returned to sender or held in storage at additional cost.',
+      headline: 'Livraison impossible en raison d’une anomalie d’adresse ou d’indisponibilité',
+      body: `Notre équipe de livraison a rencontré une difficulté concernant les coordonnées de livraison pour votre expédition, actuellement retenue ${held}. L’adresse figurant au dossier est incomplète, introuvable ou le destinataire n’était pas joignable lors de la présentation.<br><br>
+      Afin d’éviter des frais de stockage supplémentaires et de garantir la livraison dans les plus brefs délais, nous vous invitons à vérifier et confirmer les informations de livraison.`,
+      action: `Veuillez contacter immédiatement notre service client à <a href="mailto:${COMPANY_EMAIL_REF}" style="color:#3b82f6;">${COMPANY_EMAIL_REF}</a> ou par téléphone au ${COMPANY_PHONE_REF}.`,
+      urgency: 'URGENT : Sans réponse sous 48 heures, l’expédition pourra être retournée à l’expéditeur ou conservée en entrepôt avec frais supplémentaires.',
     };
   }
 
-  if (cat.includes('vehicle') || cat.includes('mechanical') || cat.includes('breakdown')) {
+  if (cat.includes('vehicle') || cat.includes('mechanical') || cat.includes('breakdown') || cat.includes('véhicule') || cat.includes('panne')) {
     return {
       emoji: '🔧',
-      label: 'Vehicle Mechanical Issue — Transit Paused',
+      label: 'Incident technique sur véhicule — Transit en pause',
       color: '#374151',
-      headline: 'Transit has been paused due to an unexpected vehicle mechanical issue',
-      body: `We regret to inform you that the vehicle responsible for transporting your shipment has encountered a mechanical issue during transit. Your shipment is currently secured ${held} while our operations team arranges a replacement vehicle or alternative carrier. The physical integrity and security of your cargo remains our top priority throughout this process.<br><br>
-      Our fleet management and logistics coordinators are working urgently to reassign your shipment to an alternative transport solution with minimal disruption to the overall delivery schedule. Full safety protocols are being observed.`,
-      action: 'We anticipate transit will resume shortly. A revised estimated delivery date will be communicated to you as soon as a replacement carrier has been confirmed.',
+      headline: 'Le transit est momentanément interrompu suite à un aléa mécanique',
+      body: `Nous vous informons que le véhicule assurant le transport de votre expédition a rencontré un incident technique en cours de trajet. Votre cargaison est sécurisée ${held} pendant que notre équipe affrète un véhicule de remplacement.<br><br>
+      Nos coordinateurs logistiques mettent tout en œuvre pour réaffecter votre envoi avec un impact minimal sur le délai de livraison.`,
+      action: 'Le transit reprendra prochainement. Une date de livraison estimée révisée vous sera communiquée dès confirmation du véhicule de relève.',
       urgency: null,
     };
   }
 
-  if (cat.includes('transit') || cat.includes('delay') || cat.includes('congestion')) {
+  if (cat.includes('transit') || cat.includes('delay') || cat.includes('congestion') || cat.includes('retard') || cat.includes('port')) {
     return {
       emoji: '⏱️',
-      label: 'Transit Delay — Temporary Hold',
+      label: 'Retard de transit — Suspension temporaire',
       color: '#0a192f',
-      headline: 'Your shipment is experiencing an unexpected transit delay',
-      body: `We wish to notify you that your shipment, currently held ${held}, is experiencing an unexpected delay in transit. This may be attributable to congestion at a transit hub, rescheduling of a connecting carrier, operational constraints at an intermediary facility, or port/airport backlog.<br><br>
-      Our logistics team is actively coordinating with the relevant carriers, hubs, and authorities to get your shipment moving again as quickly as possible. We understand the inconvenience this may cause and sincerely apologise for the disruption to your expected delivery schedule.`,
-      action: 'We will provide you with an updated estimated delivery timeline as soon as the delay is fully resolved and transit resumes.',
+      headline: 'Votre expédition subit un ralentissement imprévu en transit',
+      body: `Nous vous informons que votre expédition, actuellement retenue ${held}, connaît un retard ponctuel lié à une congestion sur un hub logistique, un report de correspondance ou des contraintes opérationnelles portuaires/aéroportuaires.<br><br>
+      Nos équipes travaillent activement avec les transporteurs et les autorités concernées pour relancer l’acheminement au plus vite. Nous vous prions de nous excuser pour la gêne occasionnée.`,
+      action: 'Nous vous transmettrons une estimation d’arrivée actualisée dès que le blocage sera résolu et que le transit aura repris.',
       urgency: null,
     };
   }
@@ -110,12 +110,12 @@ function getPauseCategoryContent(pauseCategory, location) {
   // Default / Other
   return {
     emoji: '📋',
-    label: 'Shipment Temporarily On Hold',
+    label: 'Expédition temporairement en pause',
     color: '#374151',
-    headline: 'Your shipment has been temporarily placed on hold',
-    body: `We are writing to inform you that your shipment is currently on hold ${held}. Our operations team is actively reviewing the situation and working diligently to resolve it at the earliest opportunity.<br><br>
-    We understand how important the timely delivery of your shipment is, and we sincerely apologise for any inconvenience this temporary hold may cause. You will receive a further update from our team as soon as the situation is resolved and transit resumes.`,
-    action: 'No immediate action is required from you. Our team will be in touch with further information shortly.',
+    headline: 'Votre expédition a été mise en pause temporairement',
+    body: `Nous vous informons que votre expédition est actuellement retenue ${held}. Notre équipe d’exploitation examine activement la situation afin de la résoudre dans les plus brefs délais.<br><br>
+    Nous savons à quel point la ponctualité de votre livraison est importante et vous prions de nous excuser pour ce contretemps. Vous serez informé dès la reprise de l’acheminement.`,
+    action: 'Aucune action immédiate n’est requise de votre part. Notre équipe vous tiendra informé prochainement.',
     urgency: null,
   };
 }

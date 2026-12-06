@@ -277,7 +277,7 @@ function stateAt(plan, timeline, elapsedHours) {
     const start = pointCoords(seg.from) || seg.coordinates[0];
     return {
       phaseIndex: idx, phase, kind: 'stop', mode: 'hold', role: 'processing',
-      label: 'Processing at origin facility', icon: '🏭', name: seg.from?.name || 'Origin',
+      label: 'Traitement au centre d’origine', icon: '🏭', name: seg.from?.name || 'Origine',
       position: [wrapLng(start[0]), start[1]], bearing: 0,
       phaseFraction: within, elapsedHours: t, totalHours,
       remainingInPhaseHours: phase.endHours - t,
@@ -337,24 +337,24 @@ function milestones(plan, timeline) {
     const id = `${p.index}:${where}`;
     if (stop.role === 'origin_hub') {
       events.push({ ...base, key: `arrive:${id}`, atHours: p.startHours, kind: 'log',
-        note: isAir ? `Arrived at ${where} — cargo screening, documentation and loading.` : `Arrived at ${where} — export customs and container loading.` });
+        note: isAir ? `Arrivée à ${where} — contrôle de sûreté, documentation et chargement.` : `Arrivée à ${where} — douane export et chargement du conteneur.` });
       events.push({ ...base, key: `depart:${id}`, atHours: p.endHours, kind: 'log',
-        note: isAir ? `Departed ${where} — cargo flight in progress.` : `Vessel departed ${where} — ocean voyage in progress.` });
+        note: isAir ? `Départ de ${where} — vol cargo en cours.` : `Navire parti de ${where} — traversée maritime en cours.` });
     } else if (stop.role === 'scheduled_road') {
       events.push({ ...base, key: `arrive:${id}`, atHours: p.startHours, kind: 'roadstop', waitHours: stop.waitHours,
-        note: `Stopped at ${where}${stop.note ? ` — ${stop.note}` : ''}.` });
+        note: `Arrêt à ${where}${stop.note ? ` — ${stop.note}` : ''}.` });
       events.push({ ...base, key: `depart:${id}`, atHours: p.endHours, kind: 'log',
-        note: `Departed ${where}; back on the road.` });
+        note: `Départ de ${where} ; reprise de la route.` });
     } else if (stop.role === 'transit') {
       events.push({ ...base, key: `arrive:${id}`, atHours: p.startHours, kind: 'layover',
-        note: `Landed at ${where} — scheduled transit layover (refuelling & crew change).` });
+        note: `Atterrissage à ${where} — escale de transit programmée (ravitaillement et relève d’équipage).` });
       events.push({ ...base, key: `depart:${id}`, atHours: p.endHours, kind: 'log',
-        note: `Departed ${where} after transit layover.` });
+        note: `Décollage de ${where} après l’escale de transit.` });
     } else if (stop.role === 'dest_hub') {
       events.push({ ...base, key: `arrive:${id}`, atHours: p.startHours, kind: 'log',
-        note: isAir ? `Landed at ${where} — import customs clearance and unloading.` : `Vessel berthed at ${where} — unloading and import customs.` });
+        note: isAir ? `Atterrissage à ${where} — dédouanement import et déchargement.` : `Navire à quai à ${where} — déchargement et douane import.` });
       events.push({ ...base, key: `depart:${id}`, atHours: p.endHours, kind: 'log',
-        note: `Cleared customs at ${where}.` });
+        note: `Dédouanement achevé à ${where}.` });
     }
   });
 

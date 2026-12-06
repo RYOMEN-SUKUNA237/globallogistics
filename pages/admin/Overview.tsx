@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Users, Package, Truck, CheckCircle, AlertCircle, Clock, TrendingUp, 
-  ArrowUpRight, Activity, MapPin, Loader2, RefreshCw
+import {
+  Users, Package, Truck, CheckCircle, AlertCircle, Clock, TrendingUp,
+  ArrowUpRight, Activity, MapPin, RefreshCw
 } from 'lucide-react';
-import { Courier, Shipment } from './types';
+import { Courier, Shipment, STATUS_LABELS, ShipmentStatus } from './types';
 import * as api from '../../services/api';
 
 interface OverviewProps {
@@ -43,12 +43,12 @@ interface ActivityItem {
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return "à l'instant";
+  if (mins < 60) return `il y a ${mins} min`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} hour${hrs > 1 ? 's' : ''} ago`;
+  if (hrs < 24) return `il y a ${hrs} h`;
   const days = Math.floor(hrs / 24);
-  return `${days} day${days > 1 ? 's' : ''} ago`;
+  return `il y a ${days} j`;
 }
 
 const statusColor: Record<string, string> = {
@@ -67,7 +67,6 @@ const Overview: React.FC<OverviewProps> = ({ couriers, shipments, onNavigate }) 
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingActivity, setLoadingActivity] = useState(true);
 
-  const activeCouriers = couriers.filter(c => c.status === 'active' || c.status === 'on-delivery').length;
   const inTransit = shipments.filter(s => s.status === 'in-transit' || s.status === 'out-for-delivery').length;
   const delivered = shipments.filter(s => s.status === 'delivered').length;
   const pending = shipments.filter(s => s.status === 'pending').length;
@@ -98,7 +97,6 @@ const Overview: React.FC<OverviewProps> = ({ couriers, shipments, onNavigate }) 
   useEffect(() => {
     fetchStats();
     fetchActivity();
-    // Refresh every 30 seconds
     const interval = setInterval(() => {
       fetchStats();
       fetchActivity();
@@ -111,34 +109,34 @@ const Overview: React.FC<OverviewProps> = ({ couriers, shipments, onNavigate }) 
 
   const stats = [
     {
-      label: 'Total Couriers',
+      label: 'Total livreurs',
       value: (liveStats?.totalCouriers ?? couriers.length).toString(),
       icon: <Users size={22} />,
-      change: liveStats ? `${liveStats.couriersRegisteredToday} new today` : '...',
+      change: liveStats ? `${liveStats.couriersRegisteredToday} nouveau(x) aujourd'hui` : '...',
       up: true,
       color: 'bg-blue-50 text-blue-600'
     },
     {
-      label: 'Active Shipments',
+      label: 'Expéditions actives',
       value: (liveStats?.inTransit ?? inTransit).toString(),
       icon: <Truck size={22} />,
-      change: liveStats ? `${todayCreated} created today` : '...',
+      change: liveStats ? `${todayCreated} créée(s) aujourd'hui` : '...',
       up: true,
       color: 'bg-emerald-50 text-emerald-600'
     },
     {
-      label: 'Delivered',
+      label: 'Livrées',
       value: (liveStats?.delivered ?? delivered).toString(),
       icon: <CheckCircle size={22} />,
-      change: liveStats ? `${todayDelivered} today` : '...',
+      change: liveStats ? `${todayDelivered} aujourd'hui` : '...',
       up: true,
       color: 'bg-green-50 text-green-600'
     },
     {
-      label: 'Pending Pickup',
+      label: "En attente d'enlèvement",
       value: (liveStats?.pending ?? pending).toString(),
       icon: <Clock size={22} />,
-      change: liveStats?.pending && liveStats.pending > 0 ? 'Needs attention' : 'All clear',
+      change: liveStats?.pending && liveStats.pending > 0 ? 'À traiter' : 'Tout est à jour',
       up: !liveStats?.pending || liveStats.pending === 0,
       color: 'bg-amber-50 text-amber-600'
     },
@@ -171,16 +169,16 @@ const Overview: React.FC<OverviewProps> = ({ couriers, shipments, onNavigate }) 
         {/* Recent Activity — Live */}
         <div className="lg:col-span-2 bg-white rounded-lg border border-gray-100 shadow-sm">
           <div className="px-5 sm:px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-            <h2 className="font-bold text-[#0a192f] flex items-center gap-2"><Activity size={18} /> Recent Activity</h2>
+            <h2 className="font-bold text-[#0a192f] flex items-center gap-2"><Activity size={18} /> Activité récente</h2>
             <div className="flex items-center gap-2">
               <span className="text-xs text-green-500 font-medium flex items-center gap-1">
                 <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse inline-block" />
-                Live
+                En direct
               </span>
               <button
                 onClick={() => { fetchStats(); fetchActivity(); }}
                 className="p-1 text-gray-400 hover:text-gray-600 transition-colors"
-                title="Refresh"
+                title="Actualiser"
               >
                 <RefreshCw size={14} />
               </button>
@@ -198,13 +196,14 @@ const Overview: React.FC<OverviewProps> = ({ couriers, shipments, onNavigate }) 
                 </div>
               ))
             ) : activity.length === 0 ? (
-              <div className="px-5 py-8 text-center text-gray-400 text-sm">No activity yet. Create a shipment to get started.</div>
+              <div className="px-5 py-8 text-center text-gray-400 text-sm">Aucune activité pour le moment. Créez une expédition pour commencer.</div>
             ) : (
               activity.map((item) => {
                 const color = statusColor[item.status] || 'bg-gray-400';
+                const statusLabel = STATUS_LABELS[item.status as ShipmentStatus] || item.status;
                 const text = item.notes
                   ? item.notes
-                  : `Shipment ${item.tracking_id || ''} → ${item.status.replace(/-/g, ' ')}`;
+                  : `Expédition ${item.tracking_id || ''} → ${statusLabel}`;
                 const subtitle = item.sender_name && item.receiver_name
                   ? `${item.sender_name} → ${item.receiver_name}`
                   : item.location || '';
@@ -225,51 +224,48 @@ const Overview: React.FC<OverviewProps> = ({ couriers, shipments, onNavigate }) 
 
         {/* Quick Actions + Active Couriers */}
         <div className="space-y-6">
-          {/* Quick Actions */}
           <div className="bg-white rounded-lg border border-gray-100 shadow-sm p-5 sm:p-6">
-            <h2 className="font-bold text-[#0a192f] mb-4">Quick Actions</h2>
+            <h2 className="font-bold text-[#0a192f] mb-4">Actions rapides</h2>
             <div className="space-y-2">
               <button onClick={() => onNavigate('couriers')} className="w-full text-left px-4 py-3 bg-[#0a192f] text-white text-sm font-medium rounded-lg hover:bg-[#112d57] transition-colors flex items-center gap-2">
-                <Users size={16} /> Register New Courier
+                <Users size={16} /> Enregistrer un livreur
               </button>
               <button onClick={() => onNavigate('shipments')} className="w-full text-left px-4 py-3 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-500 transition-colors flex items-center gap-2">
-                <Package size={16} /> Create Shipment
+                <Package size={16} /> Créer une expédition
               </button>
               <button onClick={() => onNavigate('track-map')} className="w-full text-left px-4 py-3 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2">
-                <MapPin size={16} /> View Live Map
+                <MapPin size={16} /> Voir la carte en direct
               </button>
             </div>
           </div>
 
-          {/* Paused Shipments Alert */}
           {paused > 0 && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-5">
               <div className="flex items-center gap-2 mb-2">
                 <AlertCircle size={18} className="text-amber-600" />
-                <h3 className="font-semibold text-amber-800 text-sm">Paused Shipments</h3>
+                <h3 className="font-semibold text-amber-800 text-sm">Expéditions en pause</h3>
               </div>
-              <p className="text-xs text-amber-700 mb-3">{paused} shipment(s) currently paused and need attention.</p>
+              <p className="text-xs text-amber-700 mb-3">{paused} expédition(s) actuellement en pause nécessitant une attention.</p>
               <button onClick={() => onNavigate('track-map')} className="text-xs font-medium text-amber-800 underline hover:no-underline">
-                View on Map →
+                Voir sur la carte →
               </button>
             </div>
           )}
 
-          {/* Top Couriers */}
           <div className="bg-white rounded-lg border border-gray-100 shadow-sm p-5 sm:p-6">
             <h2 className="font-bold text-[#0a192f] mb-4 flex items-center gap-2">
-              <TrendingUp size={18} /> Top Couriers
+              <TrendingUp size={18} /> Meilleurs livreurs
             </h2>
             <div className="space-y-3">
               {couriers.length === 0 ? (
-                <p className="text-xs text-gray-400">No couriers yet.</p>
+                <p className="text-xs text-gray-400">Aucun livreur pour le moment.</p>
               ) : (
                 [...couriers].sort((a, b) => b.totalDeliveries - a.totalDeliveries).slice(0, 3).map((c) => (
                   <div key={c.id} className="flex items-center gap-3">
                     <img src={c.avatar} alt={c.name} className="w-9 h-9 rounded-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&background=0a192f&color=fff&size=100`; }} />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-[#0a192f] truncate">{c.name}</p>
-                      <p className="text-xs text-gray-400">{c.totalDeliveries} deliveries</p>
+                      <p className="text-xs text-gray-400">{c.totalDeliveries} livraisons</p>
                     </div>
                     <div className="flex items-center gap-1 text-xs text-yellow-600 font-medium">
                       ★ {c.rating}

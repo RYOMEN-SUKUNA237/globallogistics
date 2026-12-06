@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import * as api from '../../../services/api';
-import { Shipment } from '../types';
+import { Shipment, STATUS_LABELS } from '../types';
 import { liveState, progressFromPoint, stateAt, formatHours, wrapLng } from '../../../utils/shipmentTimeline';
 import PlaceInput, { Place } from './PlaceInput';
 
@@ -47,7 +47,7 @@ const PositionEditor: React.FC<Props> = ({ shipment, live, external, onPreview, 
   const describe = preview
     ? preview.kind === 'move'
       ? `${preview.icon} ${preview.label} (${preview.segment?.from.name} → ${preview.segment?.to.name})`
-      : `${preview.icon} ${preview.label} at ${preview.name}`
+      : `${preview.icon} ${preview.label} à ${preview.name}`
     : '';
 
   const onSlide = (v: number) => {
@@ -62,7 +62,7 @@ const PositionEditor: React.FC<Props> = ({ shipment, live, external, onPreview, 
     const hit = progressFromPoint(live.plan, live.tl, [p.lng, p.lat]);
     if (!hit) return;
     if (hit.distanceKm > 300) {
-      setError(`${p.name.split(',')[0]} is ${Math.round(hit.distanceKm)} km from the route — pick a place along it.`);
+      setError(`${p.name.split(',')[0]} se trouve à ${Math.round(hit.distanceKm)} km de l’itinéraire — choisissez un lieu le long du trajet.`);
       return;
     }
     setError('');
@@ -82,10 +82,10 @@ const PositionEditor: React.FC<Props> = ({ shipment, live, external, onPreview, 
         lng: pos ? wrapLng(pos[0]) : undefined,
       });
       onDone(willReopen
-        ? `↩️ ${shipment.trackingId} re-opened and moved to ${progress}%`
-        : `📍 ${shipment.trackingId} moved to ${progress}%`);
+        ? `↩️ ${shipment.trackingId} rouverte et déplacée à ${progress}%`
+        : `📍 ${shipment.trackingId} déplacée à ${progress}%`);
     } catch (e: any) {
-      setError(e.message || 'Could not move the shipment.');
+      setError(e.message || 'Impossible de déplacer l’expédition.');
     } finally {
       setBusy(false);
     }
@@ -100,7 +100,7 @@ const PositionEditor: React.FC<Props> = ({ shipment, live, external, onPreview, 
   return (
     <div className="space-y-3 text-xs">
       <div>
-        <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Journey progress</label>
+        <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Progression du trajet</label>
         <div className="flex items-center gap-3">
           <input type="range" min={0} max={100} step={0.1} value={progress}
             onChange={(e) => onSlide(Number(e.target.value))}
@@ -114,7 +114,7 @@ const PositionEditor: React.FC<Props> = ({ shipment, live, external, onPreview, 
         </div>
       </div>
 
-      <PlaceInput compact label="Or snap to a place on the route" placeholder="City along the route…"
+      <PlaceInput compact label="Ou positionner sur un lieu de l’itinéraire" placeholder="Ville le long du trajet…"
         value={place} text={text}
         onTextChange={(t) => { setText(t); if (place && t !== place.name) setPlace(null); }}
         onSelect={onPlace} />
@@ -122,7 +122,7 @@ const PositionEditor: React.FC<Props> = ({ shipment, live, external, onPreview, 
       <div className="p-2.5 bg-blue-50/60 border border-blue-100 rounded-lg text-blue-800">
         <p className="font-semibold">{describe || '—'}</p>
         <p className="text-[10px] text-blue-600 mt-0.5">
-          {shipment.isPaused ? 'Shipment stays on hold at this point.' : `Arrives in ${formatHours(remaining)} from this point.`}
+          {shipment.isPaused ? 'L’expédition reste en pause à ce point.' : `Arrivée dans ${formatHours(remaining)} depuis ce point.`}
           {label ? ` · ${label}` : ''}
         </p>
       </div>
@@ -132,18 +132,18 @@ const PositionEditor: React.FC<Props> = ({ shipment, live, external, onPreview, 
           ? 'text-amber-800 bg-amber-50 border-amber-200'
           : 'text-gray-600 bg-gray-50 border-gray-200'}`}>
           {willReopen
-            ? `⚠️ This shipment is marked ${shipment.status}. Applying puts it back on the road — the delivery date is cleared and tracking resumes from ${progress}%.`
-            : 'Drag the slider below 100% to re-open this shipment and put it back on the road.'}
+            ? `⚠️ Cette expédition est marquée « ${STATUS_LABELS[shipment.status]} ». En appliquant, elle repart sur la route — la date de livraison est effacée et le suivi reprend à ${progress}%.`
+            : 'Faites glisser le curseur sous 100% pour rouvrir cette expédition et la remettre en route.'}
         </p>
       )}
 
       {error && <p className="text-[11px] text-red-600">{error}</p>}
 
       <div className="flex justify-end gap-2 pt-1">
-        <button type="button" onClick={onCancel} className="px-3 py-1.5 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+        <button type="button" onClick={onCancel} className="px-3 py-1.5 text-gray-600 hover:bg-gray-100 rounded-lg">Annuler</button>
         <button type="button" onClick={apply} disabled={busy}
           className="flex items-center gap-1 px-3.5 py-1.5 font-semibold bg-blue-600 text-white hover:bg-blue-700 rounded-lg disabled:opacity-60">
-          {busy ? <Loader2 size={12} className="animate-spin" /> : willReopen ? 'Re-open shipment' : 'Apply position'}
+          {busy ? <Loader2 size={12} className="animate-spin" /> : willReopen ? 'Rouvrir l’expédition' : 'Appliquer la position'}
         </button>
       </div>
     </div>

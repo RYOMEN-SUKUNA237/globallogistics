@@ -20,12 +20,12 @@ async function ensureTable() {
 
 // Default values
 const DEFAULTS = {
-  company_name:    'Next Trace Logistics',
-  company_email:   'support@nexttracelogistics.com',
+  company_name:    'Global Express Logistics',
+  company_email:   'support@globalexpresslogistics.com',
   company_phone:   '+1 (412) 227-3484',
   company_address: 'Wyoming',
   company_tax_id:  '',
-  company_website: 'https://nexttracelogistics.com',
+  company_website: 'https://globalexpresslogistics.com',
 };
 
 // GET /api/settings/company — public (used by email templates etc.)
@@ -43,7 +43,7 @@ router.get('/company', async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('GET /settings/company error:', err);
-    res.status(500).json({ error: 'Failed to load company settings.' });
+    res.status(500).json({ error: 'Impossible de charger les paramètres de l’entreprise.' });
   }
 });
 
@@ -58,7 +58,7 @@ router.put('/company', authMiddleware, async (req, res) => {
     });
 
     if (Object.keys(updates).length === 0) {
-      return res.status(400).json({ error: 'No valid fields provided.' });
+      return res.status(400).json({ error: 'Aucun champ valide fourni.' });
     }
 
     // Upsert each key
@@ -82,7 +82,7 @@ router.put('/company', authMiddleware, async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('PUT /settings/company error:', err);
-    res.status(500).json({ error: 'Failed to save company settings.' });
+    res.status(500).json({ error: 'Impossible d’enregistrer les paramètres de l’entreprise.' });
   }
 });
 
@@ -92,7 +92,7 @@ router.get('/notifications', authMiddleware, async (req, res) => {
     res.json({ prefs: await getNotificationPrefs() });
   } catch (err) {
     console.error('GET /settings/notifications error:', err);
-    res.status(500).json({ error: 'Failed to load notification preferences.' });
+    res.status(500).json({ error: 'Impossible de charger les préférences de notification.' });
   }
 });
 
@@ -103,7 +103,7 @@ router.put('/notifications', authMiddleware, async (req, res) => {
     res.json({ prefs: await saveNotificationPrefs(prefs) });
   } catch (err) {
     console.error('PUT /settings/notifications error:', err);
-    res.status(500).json({ error: 'Failed to save notification preferences.' });
+    res.status(500).json({ error: 'Impossible d’enregistrer les préférences de notification.' });
   }
 });
 

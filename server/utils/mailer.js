@@ -8,16 +8,16 @@ const transporter = nodemailer.createTransport({
   port: parseInt(process.env.SMTP_PORT || '587'),
   secure: false,
   auth: {
-    user: process.env.SMTP_USER || process.env.COMPANY_EMAIL || 'support@nexttracelogistics.com',
+    user: process.env.SMTP_USER || process.env.COMPANY_EMAIL || 'support@globalexpresslogistics.com',
     pass: process.env.SMTP_PASS || '',
   },
 });
 
-const COMPANY_NAME = 'Next Trace Logistics';
-const COMPANY_EMAIL = process.env.COMPANY_EMAIL || 'support@nexttracelogistics.com';
+const COMPANY_NAME = 'Global Express Logistics';
+const COMPANY_EMAIL = process.env.COMPANY_EMAIL || 'support@globalexpresslogistics.com';
 const COMPANY_PHONE = '+1 (412) 227-3484';
 const COMPANY_ADDRESS = 'Wyoming';
-const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://nexttracelogistics.com')
+const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://globalexpresslogistics.com')
   .replace(/\/$/, '')          // strip trailing slash
   .replace(/^(https?:\/\/)www\./, '$1'); // strip www. to avoid redirect that drops the hash
 
@@ -58,7 +58,7 @@ async function sendMail({ to, subject, html, text, attachments }) {
 function emailTemplate({ title, preheader, bodyHtml }) {
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -85,7 +85,7 @@ function emailTemplate({ title, preheader, bodyHtml }) {
   <div class="container">
     <div class="header">
       <h1>✈️ ${COMPANY_NAME}</h1>
-      <p>Global Logistics Solutions</p>
+      <p>Solutions Logistiques Mondiales</p>
     </div>
     <div class="body-content">
       ${bodyHtml}
@@ -94,7 +94,7 @@ function emailTemplate({ title, preheader, bodyHtml }) {
       <p>${COMPANY_NAME}</p>
       <p>${COMPANY_ADDRESS} · ${COMPANY_PHONE}</p>
       <p><a href="mailto:${COMPANY_EMAIL}">${COMPANY_EMAIL}</a></p>
-      <p style="margin-top: 12px; color: #4a5568; font-size: 10px;">This is an automated message. Please do not reply directly to this email.</p>
+      <p style="margin-top: 12px; color: #4a5568; font-size: 10px;">Ceci est un message automatique. Merci de ne pas répondre directement à cet e-mail.</p>
     </div>
   </div>
 </body>
@@ -105,49 +105,49 @@ function emailTemplate({ title, preheader, bodyHtml }) {
  * Build a professional support notification email for admins
  */
 function buildSupportNotificationEmail({ visitorName, visitorEmail, messageContent, conversationId }) {
-  const dashboardLink = `${FRONTEND_URL}/admin?page=messages`;
+  const dashboardLink = `${FRONTEND_URL}/#/admin`;
   const previewText = messageContent.length > 100 ? messageContent.substring(0, 100) + '...' : messageContent;
 
   const html = emailTemplate({
-    title: 'New Customer Support Request',
-    preheader: `New support message from ${visitorName}: "${previewText}"`,
+    title: 'Nouvelle demande de support client',
+    preheader: `Nouveau message de ${visitorName} : "${previewText}"`,
     bodyHtml: `
-      <h2 style="color: #0a192f; font-size: 20px; margin: 0 0 8px 0;">🔔 New Support Request</h2>
+      <h2 style="color: #0a192f; font-size: 20px; margin: 0 0 8px 0;">🔔 Nouvelle demande d’assistance</h2>
       <p style="color: #4a5568; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
-        A customer has reached out through the live support system. Please review the message and respond promptly.
+        Un client vous a contacté via le chat d’assistance en direct. Veuillez consulter son message et lui répondre rapidement.
       </p>
 
       <div class="info-box">
-        <p style="margin: 0 0 8px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Customer Details</p>
-        <p style="margin: 4px 0; color: #1f2937; font-size: 14px;"><strong>Name:</strong> ${visitorName}</p>
-        ${visitorEmail ? `<p style="margin: 4px 0; color: #1f2937; font-size: 14px;"><strong>Email:</strong> ${visitorEmail}</p>` : ''}
+        <p style="margin: 0 0 8px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Coordonnées du client</p>
+        <p style="margin: 4px 0; color: #1f2937; font-size: 14px;"><strong>Nom :</strong> ${visitorName}</p>
+        ${visitorEmail ? `<p style="margin: 4px 0; color: #1f2937; font-size: 14px;"><strong>E-mail :</strong> ${visitorEmail}</p>` : ''}
       </div>
 
       <div class="info-box" style="border-left-color: #10b981;">
-        <p style="margin: 0 0 8px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Message Preview</p>
-        <p style="margin: 0; color: #1f2937; font-size: 14px; font-style: italic; line-height: 1.6;">"${previewText}"</p>
+        <p style="margin: 0 0 8px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Aperçu du message</p>
+        <p style="margin: 0; color: #1f2937; font-size: 14px; font-style: italic; line-height: 1.6;">« ${previewText} »</p>
       </div>
 
       <hr class="divider">
 
       <p style="color: #4a5568; font-size: 14px; line-height: 1.6;">
-        To view the full conversation and respond, please access the Admin Dashboard:
+        Pour voir la conversation complète et répondre, veuillez accéder au tableau de bord administrateur :
       </p>
 
       <div style="text-align: center;">
-        <a href="${dashboardLink}" class="btn" style="color: #ffffff;">Open Support Dashboard →</a>
+        <a href="${dashboardLink}" class="btn" style="color: #ffffff;">Ouvrir le tableau de bord →</a>
       </div>
 
       <p style="color: #9ca3af; font-size: 12px; margin-top: 24px; text-align: center;">
-        This notification was sent automatically when a customer initiated a support conversation.
+        Cette notification a été envoyée automatiquement lorsqu’un client a démarré une conversation avec le support.
       </p>
     `,
   });
 
   return {
-    subject: `🔔 New Support Request from ${visitorName} — ${COMPANY_NAME}`,
+    subject: `🔔 Nouvelle demande de support de ${visitorName} — ${COMPANY_NAME}`,
     html,
-    text: `New support message from ${visitorName} (${visitorEmail || 'No email'}): "${previewText}". View in dashboard: ${dashboardLink}`,
+    text: `Nouveau message de ${visitorName} (${visitorEmail || 'Aucun e-mail'}) : "${previewText}". Consulter dans le tableau de bord : ${dashboardLink}`,
   };
 }
 
@@ -172,7 +172,7 @@ function buildTrackingUpdateEmail({ trackingId, status, statusLabel, location, n
   if (status === 'paused' && pauseCategory) {
     statusDetails = `
       <div class="info-box" style="border-left-color: #f59e0b;">
-        <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600;">Hold Reason</p>
+        <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600;">Motif de la mise en pause</p>
         <p style="margin: 0; color: #1f2937; font-size: 14px;"><strong>${pauseCategory}</strong></p>
         ${pauseReason ? `<p style="margin: 4px 0 0 0; color: #4a5568; font-size: 13px;">${pauseReason}</p>` : ''}
       </div>
@@ -180,17 +180,17 @@ function buildTrackingUpdateEmail({ trackingId, status, statusLabel, location, n
   }
 
   const html = emailTemplate({
-    title: `Shipment Update — ${trackingId}`,
-    preheader: `Your shipment ${trackingId} status: ${statusLabel}`,
+    title: `Mise à jour de l’expédition — ${trackingId}`,
+    preheader: `Statut de votre expédition ${trackingId} : ${statusLabel}`,
     bodyHtml: `
-      <h2 style="color: #0a192f; font-size: 20px; margin: 0 0 8px 0;">📦 Shipment Status Update</h2>
+      <h2 style="color: #0a192f; font-size: 20px; margin: 0 0 8px 0;">📦 Mise à jour de votre expédition</h2>
       <p style="color: #4a5568; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
-        Hello${recipientName ? ` ${recipientName}` : ''},<br>
-        There's an update on your shipment. Here are the latest details:
+        Bonjour${recipientName ? ` ${recipientName}` : ''},<br>
+        Voici les dernières informations concernant votre expédition :
       </p>
 
       <div style="background: #f8f9fb; border-radius: 8px; padding: 20px; margin: 16px 0; text-align: center;">
-        <p style="margin: 0 0 4px 0; font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 1px;">Tracking ID</p>
+        <p style="margin: 0 0 4px 0; font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 1px;">Numéro de suivi</p>
         <p style="margin: 0 0 16px 0; font-size: 20px; font-weight: 700; color: #0a192f; font-family: monospace;">${trackingId}</p>
         <div style="display: inline-block; padding: 8px 20px; border-radius: 20px; background: ${statusColor}1a; border: 1px solid ${statusColor}40;">
           <span style="color: ${statusColor}; font-size: 14px; font-weight: 600;">● ${statusLabel}</span>
@@ -199,14 +199,14 @@ function buildTrackingUpdateEmail({ trackingId, status, statusLabel, location, n
 
       ${location ? `
       <div class="info-box">
-        <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600;">Current Location</p>
+        <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600;">Localisation actuelle</p>
         <p style="margin: 0; color: #1f2937; font-size: 14px;">📍 ${location}</p>
       </div>
       ` : ''}
 
       ${notes ? `
       <div class="info-box" style="border-left-color: #8b5cf6;">
-        <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600;">Notes</p>
+        <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600;">Remarques</p>
         <p style="margin: 0; color: #1f2937; font-size: 14px;">${notes}</p>
       </div>
       ` : ''}
@@ -216,23 +216,23 @@ function buildTrackingUpdateEmail({ trackingId, status, statusLabel, location, n
       <hr class="divider">
 
       <p style="color: #4a5568; font-size: 14px; line-height: 1.6;">
-        Track your shipment in real time with our live tracking system:
+        Suivez votre expédition en temps réel grâce à notre système de suivi en direct :
       </p>
 
       <div style="text-align: center;">
-        <a href="${trackingLink}" class="btn" style="color: #ffffff;">Track My Shipment →</a>
+        <a href="${trackingLink}" class="btn" style="color: #ffffff;">Suivre mon expédition →</a>
       </div>
 
       <p style="color: #9ca3af; font-size: 12px; margin-top: 24px; text-align: center;">
-        ${footerNote || `You're receiving this because you subscribed to tracking updates for shipment ${trackingId}.`}
+        ${footerNote || `Vous recevez cet e-mail car vous êtes inscrit aux notifications de suivi pour l’expédition ${trackingId}.`}
       </p>
     `,
   });
 
   return {
-    subject: `📦 Shipment ${trackingId} — ${statusLabel}`,
+    subject: `📦 Expédition ${trackingId} — ${statusLabel}`,
     html,
-    text: `Shipment ${trackingId} update: ${statusLabel}. ${location ? 'Location: ' + location + '. ' : ''}${notes || ''} Track at: ${trackingLink}`,
+    text: `Mise à jour de l’expédition ${trackingId} : ${statusLabel}. ${location ? 'Lieu : ' + location + '. ' : ''}${notes || ''} Suivre sur : ${trackingLink}`,
   };
 }
 
@@ -244,50 +244,62 @@ function buildShipmentCreationEmail({ shipment, role }) {
   const isSender = role === 'sender';
   const trackingLink = trackingUrl(shipment.tracking_id);
 
-  let formattedDate = 'To be confirmed';
+  const cargoLabels = {
+    'General': 'Général',
+    'Electronics': 'Électronique',
+    'Pharmaceuticals': 'Produits pharmaceutiques',
+    'Perishables': 'Denrées périssables',
+    'Auto Parts': 'Pièces automobiles',
+    'Documents': 'Documents',
+    'Fragile': 'Fragile',
+    'Hazardous': 'Matières dangereuses',
+    'Live Animals': 'Animaux vivants',
+  };
+
+  let formattedDate = 'À confirmer';
   if (shipment.estimated_delivery) {
     const d = new Date(String(shipment.estimated_delivery).includes('T')
       ? shipment.estimated_delivery
       : shipment.estimated_delivery + 'T12:00:00Z');
-    formattedDate = d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    formattedDate = d.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   }
 
-  let transportChain = 'Standard Delivery';
+  let transportChain = 'Livraison standard';
   if (shipment.transport_modes) {
     let modes = shipment.transport_modes;
     if (typeof modes === 'string') { try { modes = JSON.parse(modes); } catch (e) {} }
     if (Array.isArray(modes) && modes.length > 0) transportChain = modes.join(' → ');
   }
 
-  const title = isSender ? 'Shipment Confirmed' : 'Your Package is On Its Way';
-  const headline = isSender ? '📦 Shipment Successfully Registered!' : '🎁 A Package is Headed Your Way!';
+  const title = isSender ? 'Expédition confirmée' : 'Votre colis est en route';
+  const headline = isSender ? '📦 Expédition enregistrée avec succès !' : '🎁 Un colis est en chemin vers vous !';
   const intro = isSender
-    ? `Your shipment has been successfully registered with <strong>${COMPANY_NAME}</strong> and is being prepared for transit. Below is a full summary.`
-    : `Great news! A shipment has been dispatched by <strong>${shipment.sender_name}</strong> and is on its way to you. Here are all the details.`;
+    ? `Votre expédition a bien été enregistrée auprès de <strong>${COMPANY_NAME}</strong> et est en cours de préparation pour le transit. Voici le récapitulatif complet.`
+    : `Bonne nouvelle ! Une expédition a été confiée par <strong>${shipment.sender_name}</strong> et est en route vers vous. Voici tous les détails.`;
 
   const html = emailTemplate({
     title,
-    preheader: `Tracking ID: ${shipment.tracking_id} | ${shipment.origin} → ${shipment.destination}`,
+    preheader: `N° de suivi : ${shipment.tracking_id} | ${shipment.origin} → ${shipment.destination}`,
     bodyHtml: `
       <h2 style="color:#0a192f;font-size:20px;margin:0 0 8px 0;">${headline}</h2>
       <p style="color:#4a5568;font-size:14px;line-height:1.6;margin:0 0 20px 0;">${intro}</p>
 
       <div style="background:#0a192f;border-radius:8px;padding:20px;text-align:center;margin-bottom:20px;">
-        <p style="color:#8892b0;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 6px 0;">Tracking Number</p>
+        <p style="color:#8892b0;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 6px 0;">Numéro de suivi</p>
         <p style="color:#64ffda;font-size:26px;font-weight:800;font-family:monospace;margin:0 0 12px 0;letter-spacing:2px;">${shipment.tracking_id}</p>
-        <a href="${trackingLink}" style="display:inline-block;padding:10px 24px;background:#64ffda;color:#0a192f;text-decoration:none;border-radius:4px;font-weight:700;font-size:13px;">Track Live →</a>
+        <a href="${trackingLink}" style="display:inline-block;padding:10px 24px;background:#64ffda;color:#0a192f;text-decoration:none;border-radius:4px;font-weight:700;font-size:13px;">Suivre en direct →</a>
       </div>
 
       <div class="info-box">
-        <p style="margin:0 0 10px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">📍 Route</p>
+        <p style="margin:0 0 10px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">📍 Itinéraire</p>
         <div style="display:flex;align-items:center;gap:12px;">
           <div style="flex:1;">
-            <p style="margin:0;font-size:11px;color:#9ca3af;">FROM</p>
+            <p style="margin:0;font-size:11px;color:#9ca3af;">ORIGINE</p>
             <p style="margin:2px 0 0;font-size:14px;font-weight:600;color:#0a192f;">${shipment.origin}</p>
           </div>
           <div style="color:#3b82f6;font-size:18px;">→</div>
           <div style="flex:1;text-align:right;">
-            <p style="margin:0;font-size:11px;color:#9ca3af;">TO</p>
+            <p style="margin:0;font-size:11px;color:#9ca3af;">DESTINATION</p>
             <p style="margin:2px 0 0;font-size:14px;font-weight:600;color:#0a192f;">${shipment.destination}</p>
           </div>
         </div>
@@ -295,13 +307,13 @@ function buildShipmentCreationEmail({ shipment, role }) {
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;">
         <div class="info-box" style="margin:0;">
-          <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">👤 Sender</p>
+          <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">👤 Expéditeur</p>
           <p style="margin:2px 0;color:#1f2937;font-size:14px;font-weight:600;">${shipment.sender_name}</p>
           ${shipment.sender_email ? `<p style="margin:2px 0;color:#4a5568;font-size:12px;">${shipment.sender_email}</p>` : ''}
           ${shipment.sender_phone ? `<p style="margin:2px 0;color:#4a5568;font-size:12px;">${shipment.sender_phone}</p>` : ''}
         </div>
         <div class="info-box" style="margin:0;border-left-color:#10b981;">
-          <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">👤 Receiver</p>
+          <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">👤 Destinataire</p>
           <p style="margin:2px 0;color:#1f2937;font-size:14px;font-weight:600;">${shipment.receiver_name}</p>
           ${shipment.receiver_email ? `<p style="margin:2px 0;color:#4a5568;font-size:12px;">${shipment.receiver_email}</p>` : ''}
           ${shipment.receiver_phone ? `<p style="margin:2px 0;color:#4a5568;font-size:12px;">${shipment.receiver_phone}</p>` : ''}
@@ -309,45 +321,45 @@ function buildShipmentCreationEmail({ shipment, role }) {
       </div>
 
       <div class="info-box" style="border-left-color:#8b5cf6;">
-        <p style="margin:0 0 10px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">📦 Parcel Details</p>
+        <p style="margin:0 0 10px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">📦 Détails du colis</p>
         <table style="width:100%;font-size:13px;border-collapse:collapse;">
-          <tr><td style="padding:3px 0;color:#6b7280;width:40%;">Cargo Type</td><td style="color:#1f2937;font-weight:500;">${shipment.cargo_type || 'General'}</td></tr>
-          ${shipment.weight ? `<tr><td style="padding:3px 0;color:#6b7280;">Weight</td><td style="color:#1f2937;font-weight:500;">${shipment.weight}</td></tr>` : ''}
+          <tr><td style="padding:3px 0;color:#6b7280;width:40%;">Type de fret</td><td style="color:#1f2937;font-weight:500;">${cargoLabels[shipment.cargo_type] || shipment.cargo_type || 'Général'}</td></tr>
+          ${shipment.weight ? `<tr><td style="padding:3px 0;color:#6b7280;">Poids</td><td style="color:#1f2937;font-weight:500;">${shipment.weight}</td></tr>` : ''}
           ${shipment.dimensions ? `<tr><td style="padding:3px 0;color:#6b7280;">Dimensions</td><td style="color:#1f2937;font-weight:500;">${shipment.dimensions}</td></tr>` : ''}
           ${shipment.description ? `<tr><td style="padding:3px 0;color:#6b7280;">Description</td><td style="color:#1f2937;font-weight:500;">${shipment.description}</td></tr>` : ''}
-          ${shipment.declared_value ? `<tr><td style="padding:3px 0;color:#6b7280;">Declared Value</td><td style="color:#1f2937;font-weight:500;">$${shipment.declared_value}</td></tr>` : ''}
-          <tr><td style="padding:3px 0;color:#6b7280;">Insurance</td><td style="color:#1f2937;font-weight:500;">${shipment.insurance ? '✅ Insured' : 'No insurance'}</td></tr>
+          ${shipment.declared_value ? `<tr><td style="padding:3px 0;color:#6b7280;">Valeur déclarée</td><td style="color:#1f2937;font-weight:500;">${shipment.declared_value} $</td></tr>` : ''}
+          <tr><td style="padding:3px 0;color:#6b7280;">Assurance</td><td style="color:#1f2937;font-weight:500;">${shipment.insurance ? '✅ Assuré' : 'Sans assurance'}</td></tr>
         </table>
       </div>
 
       <div class="info-box" style="border-left-color:#06b6d4;">
-        <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">🚚 Transport & Delivery</p>
-        <p style="margin:2px 0;color:#4a5568;font-size:13px;">Method: <strong style="color:#1f2937;">${transportChain}</strong></p>
-        <p style="margin:8px 0 0;color:#4a5568;font-size:13px;">Estimated Delivery: <strong style="color:#0a192f;font-size:15px;">${formattedDate}</strong></p>
+        <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">🚚 Transport et livraison</p>
+        <p style="margin:2px 0;color:#4a5568;font-size:13px;">Mode : <strong style="color:#1f2937;">${transportChain}</strong></p>
+        <p style="margin:8px 0 0;color:#4a5568;font-size:13px;">Livraison estimée : <strong style="color:#0a192f;font-size:15px;">${formattedDate}</strong></p>
       </div>
 
       ${shipment.special_instructions ? `
       <div class="info-box" style="border-left-color:#f59e0b;">
-        <p style="margin:0 0 6px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">⚠️ Special Instructions</p>
+        <p style="margin:0 0 6px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">⚠️ Instructions spéciales</p>
         <p style="margin:0;color:#1f2937;font-size:13px;">${shipment.special_instructions}</p>
       </div>` : ''}
 
       <hr class="divider">
       <div style="text-align:center;">
-        <a href="${trackingLink}" class="btn" style="color:#ffffff;">Track Your Shipment Live →</a>
+        <a href="${trackingLink}" class="btn" style="color:#ffffff;">Suivre votre expédition en direct →</a>
       </div>
       <p style="color:#9ca3af;font-size:12px;margin-top:20px;text-align:center;">
-        For questions, contact us at <a href="mailto:${COMPANY_EMAIL}" style="color:#3b82f6;">${COMPANY_EMAIL}</a>
+        Des questions ? Contactez-nous à <a href="mailto:${COMPANY_EMAIL}" style="color:#3b82f6;">${COMPANY_EMAIL}</a>
       </p>
     `,
   });
 
   return {
     subject: isSender
-      ? `📦 Shipment Confirmed — ${shipment.tracking_id} | ${COMPANY_NAME}`
-      : `🎁 Your Package is On Its Way — ${shipment.tracking_id} | ${COMPANY_NAME}`,
+      ? `📦 Expédition confirmée — ${shipment.tracking_id} | ${COMPANY_NAME}`
+      : `🎁 Votre colis est en route — ${shipment.tracking_id} | ${COMPANY_NAME}`,
     html,
-    text: `Tracking ID: ${shipment.tracking_id}. ${shipment.origin} → ${shipment.destination}. Est. delivery: ${formattedDate}. Track at: ${trackingLink}`,
+    text: `N° de suivi : ${shipment.tracking_id}. ${shipment.origin} → ${shipment.destination}. Livraison est. : ${formattedDate}. Suivi : ${trackingLink}`,
   };
 }
 
@@ -359,20 +371,20 @@ const { getPauseCategoryContent } = require('./pauseEmailHelper');
 function buildShipmentPauseEmail({ shipment, isPaused, pauseCategory, pauseReason, location, pausedAt }) {
   const trackingLink = trackingUrl(shipment.tracking_id);
   const timeString = pausedAt
-    ? new Date(pausedAt).toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
+    ? new Date(pausedAt).toLocaleString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
     : '';
   const cat = isPaused ? getPauseCategoryContent(pauseCategory, location) : null;
 
   const pauseBodyHtml = cat ? `
-    <h2 style="color:#0a192f;font-size:20px;margin:0 0 6px 0;">⏸ Important Notice: Your Shipment is On Hold</h2>
+    <h2 style="color:#0a192f;font-size:20px;margin:0 0 6px 0;">⏸ Avis important : votre expédition est en pause</h2>
     <p style="color:#4a5568;font-size:14px;line-height:1.7;margin:0 0 24px 0;">
-      Dear ${shipment.receiver_name || 'Valued Customer'},<br><br>
-      We are writing to provide you with an important update regarding your shipment with <strong>${COMPANY_NAME}</strong>.
-      Please review the details below carefully.
+      Bonjour ${shipment.receiver_name || 'cher client'},<br><br>
+      Nous vous écrivons pour vous communiquer une mise à jour importante concernant votre expédition avec <strong>${COMPANY_NAME}</strong>.
+      Veuillez consulter attentivement les détails ci-dessous.
     </p>
 
     <div style="background:#0a192f;border-radius:10px;padding:22px;text-align:center;margin-bottom:24px;">
-      <p style="color:#8892b0;font-size:11px;text-transform:uppercase;letter-spacing:2px;margin:0 0 6px 0;">Tracking Reference</p>
+      <p style="color:#8892b0;font-size:11px;text-transform:uppercase;letter-spacing:2px;margin:0 0 6px 0;">Référence de suivi</p>
       <p style="color:#64ffda;font-size:26px;font-weight:800;font-family:monospace;margin:0 0 14px 0;letter-spacing:3px;">${shipment.tracking_id}</p>
       <div style="display:inline-block;background:${cat.color}22;border:1px solid ${cat.color}55;border-radius:20px;padding:8px 22px;">
         <span style="color:${cat.color};font-size:13px;font-weight:700;">${cat.emoji} ${cat.label}</span>
@@ -380,12 +392,12 @@ function buildShipmentPauseEmail({ shipment, isPaused, pauseCategory, pauseReaso
     </div>
 
     <div style="background:#f8f9fb;border-radius:8px;padding:16px;margin-bottom:20px;">
-      <p style="margin:0 0 10px;font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">📦 Shipment Route</p>
+      <p style="margin:0 0 10px;font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">📦 Itinéraire de l’expédition</p>
       <table style="width:100%;border-collapse:collapse;">
         <tr>
-          <td style="width:45%;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">FROM</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.origin}</p></td>
+          <td style="width:45%;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">DE</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.origin}</p></td>
           <td style="text-align:center;color:#3b82f6;font-size:20px;font-weight:300;">→</td>
-          <td style="width:45%;text-align:right;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">TO</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.destination}</p></td>
+          <td style="width:45%;text-align:right;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">VERS</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.destination}</p></td>
         </tr>
       </table>
     </div>
@@ -396,68 +408,68 @@ function buildShipmentPauseEmail({ shipment, isPaused, pauseCategory, pauseReaso
     </div>
 
     <div class="info-box" style="border-left-color:#f59e0b;">
-      <p style="margin:0 0 12px;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">📋 Hold Details</p>
+      <p style="margin:0 0 12px;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">📋 Détails de l’immobilisation</p>
       <table style="width:100%;font-size:13px;border-collapse:collapse;">
-        ${location ? `<tr><td style="padding:5px 0;color:#6b7280;width:38%;vertical-align:top;">Current Hold Location</td><td style="color:#1f2937;font-weight:600;padding:5px 0;">📍 ${location}</td></tr>` : ''}
-        ${timeString ? `<tr><td style="padding:5px 0;color:#6b7280;vertical-align:top;">Hold Initiated</td><td style="color:#1f2937;font-weight:600;padding:5px 0;">${timeString}</td></tr>` : ''}
-        <tr><td style="padding:5px 0;color:#6b7280;vertical-align:top;">Hold Category</td><td style="color:${cat.color};font-weight:700;padding:5px 0;">${pauseCategory || 'Operational Hold'}</td></tr>
-        <tr><td style="padding:5px 0;color:#6b7280;vertical-align:top;">Route</td><td style="color:#1f2937;font-weight:600;padding:5px 0;">${shipment.origin} → ${shipment.destination}</td></tr>
+        ${location ? `<tr><td style="padding:5px 0;color:#6b7280;width:38%;vertical-align:top;">Localisation actuelle</td><td style="color:#1f2937;font-weight:600;padding:5px 0;">📍 ${location}</td></tr>` : ''}
+        ${timeString ? `<tr><td style="padding:5px 0;color:#6b7280;vertical-align:top;">Début de la pause</td><td style="color:#1f2937;font-weight:600;padding:5px 0;">${timeString}</td></tr>` : ''}
+        <tr><td style="padding:5px 0;color:#6b7280;vertical-align:top;">Motif</td><td style="color:${cat.color};font-weight:700;padding:5px 0;">${pauseCategory || 'Blocage opérationnel'}</td></tr>
+        <tr><td style="padding:5px 0;color:#6b7280;vertical-align:top;">Itinéraire</td><td style="color:#1f2937;font-weight:600;padding:5px 0;">${shipment.origin} → ${shipment.destination}</td></tr>
       </table>
       ${pauseReason ? `
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid #fde68a;">
-        <p style="margin:0 0 6px;font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;">Additional Details from Our Operations Team</p>
-        <p style="margin:0;font-size:13px;color:#1f2937;line-height:1.7;font-style:italic;border-left:3px solid #f59e0b;padding-left:12px;">"${pauseReason}"</p>
+        <p style="margin:0 0 6px;font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;">Précisions de notre équipe d’exploitation</p>
+        <p style="margin:0;font-size:13px;color:#1f2937;line-height:1.7;font-style:italic;border-left:3px solid #f59e0b;padding-left:12px;">« ${pauseReason} »</p>
       </div>` : ''}
     </div>
 
     <div class="info-box" style="border-left-color:#10b981;margin-top:16px;">
-      <p style="margin:0 0 8px;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">✅ What Happens Next</p>
+      <p style="margin:0 0 8px;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">✅ Prochaines étapes</p>
       <p style="margin:0;font-size:13px;color:#1f2937;line-height:1.7;">${cat.action}</p>
       ${cat.urgency ? `<div style="margin-top:12px;padding:10px 14px;background:#fef2f2;border-radius:6px;border:1px solid #fecaca;"><p style="margin:0;font-size:12px;color:#dc2626;font-weight:600;">⚠️ ${cat.urgency}</p></div>` : ''}
     </div>
   ` : `
-    <h2 style="color:#0a192f;font-size:20px;margin:0 0 8px 0;">▶️ Great News — Your Shipment is Moving Again!</h2>
+    <h2 style="color:#0a192f;font-size:20px;margin:0 0 8px 0;">▶️ Bonne nouvelle — Votre expédition est de nouveau en route !</h2>
     <p style="color:#4a5568;font-size:14px;line-height:1.7;margin:0 0 20px 0;">
-      Dear ${shipment.receiver_name || 'Valued Customer'},<br><br>
-      We are delighted to inform you that your shipment with <strong>${COMPANY_NAME}</strong> has been successfully released from its hold and has resumed active transit toward its final destination.
+      Bonjour ${shipment.receiver_name || 'cher client'},<br><br>
+      Nous avons le plaisir de vous informer que votre expédition avec <strong>${COMPANY_NAME}</strong> a été libérée et a repris son acheminement vers sa destination finale.
     </p>
     <div style="background:#0a192f;border-radius:10px;padding:22px;text-align:center;margin-bottom:24px;">
-      <p style="color:#8892b0;font-size:11px;text-transform:uppercase;letter-spacing:2px;margin:0 0 6px 0;">Tracking Reference</p>
+      <p style="color:#8892b0;font-size:11px;text-transform:uppercase;letter-spacing:2px;margin:0 0 6px 0;">Référence de suivi</p>
       <p style="color:#64ffda;font-size:26px;font-weight:800;font-family:monospace;margin:0 0 14px 0;letter-spacing:3px;">${shipment.tracking_id}</p>
       <div style="display:inline-block;background:#10b98122;border:1px solid #10b98155;border-radius:20px;padding:8px 22px;">
-        <span style="color:#10b981;font-size:13px;font-weight:700;">▶️ Shipment Resumed — In Transit</span>
+        <span style="color:#10b981;font-size:13px;font-weight:700;">▶️ Expédition reprise — En transit</span>
       </div>
     </div>
     <div style="background:#f8f9fb;border-radius:8px;padding:16px;margin-bottom:20px;">
       <table style="width:100%;border-collapse:collapse;">
         <tr>
-          <td style="width:45%;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">FROM</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.origin}</p></td>
+          <td style="width:45%;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">DE</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.origin}</p></td>
           <td style="text-align:center;color:#3b82f6;font-size:20px;">→</td>
-          <td style="width:45%;text-align:right;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">TO</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.destination}</p></td>
+          <td style="width:45%;text-align:right;padding:4px 0;"><p style="margin:0;font-size:10px;color:#9ca3af;">VERS</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#0a192f;">${shipment.destination}</p></td>
         </tr>
       </table>
     </div>
     <div class="info-box" style="border-left-color:#10b981;">
-      <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#065f46;">✅ All hold conditions have been resolved</p>
-      <p style="margin:0;font-size:13px;color:#1f2937;line-height:1.7;">Your shipment is now back in active transit and proceeding toward <strong>${shipment.destination}</strong>. Our team has cleared all previous hold conditions and your cargo is being handled with the highest priority to minimise any impact on your delivery timeline.</p>
-      ${pauseReason ? `<p style="margin:10px 0 0;font-size:13px;color:#4a5568;line-height:1.7;font-style:italic;border-left:3px solid #10b981;padding-left:12px;">"${pauseReason}"</p>` : ''}
+      <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#065f46;">✅ Tous les motifs de blocage ont été levés</p>
+      <p style="margin:0;font-size:13px;color:#1f2937;line-height:1.7;">Votre expédition est désormais de retour en transit actif vers <strong>${shipment.destination}</strong>. Notre équipe traite votre cargaison avec la plus haute priorité afin de minimiser tout impact sur votre délai de livraison.</p>
+      ${pauseReason ? `<p style="margin:10px 0 0;font-size:13px;color:#4a5568;line-height:1.7;font-style:italic;border-left:3px solid #10b981;padding-left:12px;">« ${pauseReason} »</p>` : ''}
     </div>
   `;
 
   const html = emailTemplate({
-    title: isPaused ? `Shipment On Hold — ${shipment.tracking_id}` : `Shipment Resumed — ${shipment.tracking_id}`,
+    title: isPaused ? `Expédition en pause — ${shipment.tracking_id}` : `Expédition reprise — ${shipment.tracking_id}`,
     preheader: isPaused
-      ? `Important update: Your shipment ${shipment.tracking_id} has been placed on hold. Please read for full details.`
-      : `Good news — your shipment ${shipment.tracking_id} is moving again toward its destination!`,
+      ? `Mise à jour importante : votre expédition ${shipment.tracking_id} a été mise en pause. Veuillez lire les détails.`
+      : `Bonne nouvelle — votre expédition ${shipment.tracking_id} poursuit sa route vers sa destination !`,
     bodyHtml: `
       ${pauseBodyHtml}
       <hr style="border:0;height:1px;background:#e5e7eb;margin:28px 0;">
-      <p style="color:#4a5568;font-size:13px;line-height:1.6;text-align:center;margin-bottom:16px;">Track the real-time status of your shipment 24/7 using our live tracking system:</p>
+      <p style="color:#4a5568;font-size:13px;line-height:1.6;text-align:center;margin-bottom:16px;">Suivez l’état en temps réel de votre expédition 24h/24 et 7j/7 grâce à notre système de suivi en direct :</p>
       <div style="text-align:center;margin-bottom:24px;">
-        <a href="${trackingLink}" style="display:inline-block;padding:14px 36px;background:#0a192f;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;font-size:14px;letter-spacing:0.5px;">Track My Shipment Live →</a>
+        <a href="${trackingLink}" style="display:inline-block;padding:14px 36px;background:#0a192f;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;font-size:14px;letter-spacing:0.5px;">Suivre mon expédition en direct →</a>
       </div>
       <div style="text-align:center;padding:16px;background:#f8f9fb;border-radius:8px;">
-        <p style="margin:0 0 4px;font-size:12px;color:#6b7280;">Need immediate assistance?</p>
+        <p style="margin:0 0 4px;font-size:12px;color:#6b7280;">Besoin d’une assistance immédiate ?</p>
         <p style="margin:0;font-size:13px;color:#374151;">
           📧 <a href="mailto:${COMPANY_EMAIL}" style="color:#3b82f6;font-weight:600;">${COMPANY_EMAIL}</a>
           &nbsp;&nbsp;|&nbsp;&nbsp;
@@ -469,18 +481,14 @@ function buildShipmentPauseEmail({ shipment, isPaused, pauseCategory, pauseReaso
 
   return {
     subject: isPaused
-      ? `⏸ Important: Shipment On Hold — ${shipment.tracking_id} | ${COMPANY_NAME}`
-      : `▶️ Shipment Resumed & In Transit — ${shipment.tracking_id} | ${COMPANY_NAME}`,
+      ? `⏸ Important : Expédition en pause — ${shipment.tracking_id} | ${COMPANY_NAME}`
+      : `▶️ Expédition reprise et en transit — ${shipment.tracking_id} | ${COMPANY_NAME}`,
     html,
     text: isPaused
-      ? `IMPORTANT: Your shipment ${shipment.tracking_id} (${shipment.origin} → ${shipment.destination}) is on hold. Category: ${pauseCategory || 'Operational Hold'}. ${location ? 'Held at: ' + location + '.' : ''} ${pauseReason ? 'Details: ' + pauseReason : ''} Track at: ${trackingLink} | Contact: ${COMPANY_EMAIL}`
-      : `Your shipment ${shipment.tracking_id} has resumed transit and is heading to ${shipment.destination}. Track at: ${trackingLink}`,
+      ? `IMPORTANT : Votre expédition ${shipment.tracking_id} (${shipment.origin} → ${shipment.destination}) est en pause. Motif : ${pauseCategory || 'Blocage opérationnel'}. ${location ? 'Lieu : ' + location + '.' : ''} ${pauseReason ? 'Détails : ' + pauseReason : ''} Suivi : ${trackingLink} | Contact : ${COMPANY_EMAIL}`
+      : `Votre expédition ${shipment.tracking_id} a repris son acheminement vers ${shipment.destination}. Suivi : ${trackingLink}`,
   };
 }
-
-/**
- * Build a shipment status change notification email for sender/receiver.
- */
 
 /**
  * Build a shipment status change notification email for sender/receiver.
@@ -490,12 +498,12 @@ function buildShipmentStatusChangeEmail({ shipment, newStatus, role, notes }) {
   const isSender = role === 'sender';
 
   const statusLabels = {
-    'pending': 'Order Confirmed',
-    'picked-up': 'Picked Up by Courier',
-    'in-transit': 'In Transit',
-    'out-for-delivery': 'Out for Delivery',
-    'delivered': 'Delivered Successfully',
-    'returned': 'Returned to Sender',
+    'pending': 'Commande confirmée',
+    'picked-up': 'Enlevée par le coursier',
+    'in-transit': 'En transit',
+    'out-for-delivery': 'En cours de livraison',
+    'delivered': 'Livrée avec succès',
+    'returned': 'Retournée à l’expéditeur',
   };
   const statusEmojis = {
     'pending': '📋', 'picked-up': '📦', 'in-transit': '🚚',
@@ -513,32 +521,32 @@ function buildShipmentStatusChangeEmail({ shipment, newStatus, role, notes }) {
 
   const deliveredSection = newStatus === 'delivered' ? `
     <div class="info-box" style="border-left-color:#10b981;">
-      <p style="margin:0;color:#1f2937;font-size:14px;">✅ Your shipment has been successfully delivered to <strong>${shipment.destination}</strong>. Thank you for choosing ${COMPANY_NAME}!</p>
+      <p style="margin:0;color:#1f2937;font-size:14px;">✅ Votre expédition a bien été livrée à <strong>${shipment.destination}</strong>. Merci d’avoir choisi ${COMPANY_NAME} !</p>
     </div>` : '';
 
   const returnedSection = newStatus === 'returned' ? `
     <div class="info-box" style="border-left-color:#ef4444;">
-      <p style="margin:0;color:#1f2937;font-size:14px;">↩️ This shipment has been returned to the sender. If you have questions, please contact our support team.</p>
+      <p style="margin:0;color:#1f2937;font-size:14px;">↩️ Cette expédition a été retournée à l’expéditeur. Pour toute question, veuillez contacter notre équipe d’assistance.</p>
     </div>` : '';
 
   const notesSection = notes ? `
     <div class="info-box" style="border-left-color:#8b5cf6;">
-      <p style="margin:0 0 4px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">Admin Notes</p>
+      <p style="margin:0 0 4px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">Remarques</p>
       <p style="margin:0;color:#1f2937;font-size:14px;">${notes}</p>
     </div>` : '';
 
   const html = emailTemplate({
-    title: `Shipment Update — ${shipment.tracking_id}`,
-    preheader: `${emoji} Your shipment ${shipment.tracking_id} is now: ${label}`,
+    title: `Mise à jour de l’expédition — ${shipment.tracking_id}`,
+    preheader: `${emoji} Votre expédition ${shipment.tracking_id} est désormais : ${label}`,
     bodyHtml: `
-      <h2 style="color:#0a192f;font-size:20px;margin:0 0 8px 0;">${emoji} Shipment Status Update</h2>
+      <h2 style="color:#0a192f;font-size:20px;margin:0 0 8px 0;">${emoji} Mise à jour du statut de l’expédition</h2>
       <p style="color:#4a5568;font-size:14px;line-height:1.6;margin:0 0 20px 0;">
-        Hello ${recipientName},<br>
-        We have an update on your shipment. The current status has been changed to:
+        Bonjour ${recipientName},<br>
+        Nous avons une mise à jour concernant votre expédition. Son statut actuel est désormais :
       </p>
 
       <div style="background:#f8f9fb;border-radius:8px;padding:20px;text-align:center;margin-bottom:20px;">
-        <p style="margin:0 0 4px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:1px;">Tracking Number</p>
+        <p style="margin:0 0 4px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:1px;">Numéro de suivi</p>
         <p style="margin:0 0 16px;font-size:22px;font-weight:800;font-family:monospace;color:#0a192f;">${shipment.tracking_id}</p>
         <div style="display:inline-block;padding:10px 24px;border-radius:24px;background:${color}1a;border:2px solid ${color}40;">
           <span style="color:${color};font-size:15px;font-weight:700;">${emoji} ${label}</span>
@@ -546,7 +554,7 @@ function buildShipmentStatusChangeEmail({ shipment, newStatus, role, notes }) {
       </div>
 
       <div class="info-box">
-        <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">📍 Route</p>
+        <p style="margin:0 0 8px 0;font-size:12px;color:#6b7280;text-transform:uppercase;font-weight:600;">📍 Itinéraire</p>
         <p style="margin:0;color:#1f2937;font-size:14px;">
           <strong>${shipment.origin}</strong> → <strong>${shipment.destination}</strong>
         </p>
@@ -558,18 +566,18 @@ function buildShipmentStatusChangeEmail({ shipment, newStatus, role, notes }) {
 
       <hr class="divider">
       <div style="text-align:center;">
-        <a href="${trackingLink}" class="btn" style="color:#ffffff;">Track My Shipment →</a>
+        <a href="${trackingLink}" class="btn" style="color:#ffffff;">Suivre mon expédition →</a>
       </div>
       <p style="color:#9ca3af;font-size:12px;margin-top:20px;text-align:center;">
-        Questions? Contact us at <a href="mailto:${COMPANY_EMAIL}" style="color:#3b82f6;">${COMPANY_EMAIL}</a>
+        Des questions ? Contactez-nous à <a href="mailto:${COMPANY_EMAIL}" style="color:#3b82f6;">${COMPANY_EMAIL}</a>
       </p>
     `,
   });
 
   return {
-    subject: `${emoji} Shipment ${label} — ${shipment.tracking_id} | ${COMPANY_NAME}`,
+    subject: `${emoji} Expédition ${label} — ${shipment.tracking_id} | ${COMPANY_NAME}`,
     html,
-    text: `Shipment ${shipment.tracking_id} status update: ${label}. Route: ${shipment.origin} → ${shipment.destination}. Track at: ${trackingLink}`,
+    text: `Mise à jour de l’expédition ${shipment.tracking_id} : ${label}. Itinéraire : ${shipment.origin} → ${shipment.destination}. Suivi : ${trackingLink}`,
   };
 }
 

@@ -1,7 +1,7 @@
 {
-  "name": "aura-track-server",
+  "name": "global-express-logistics-server",
   "version": "1.0.0",
-  "description": "Aura Track Logistics Backend API",
+  "description": "API Backend Global Express Logistics",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

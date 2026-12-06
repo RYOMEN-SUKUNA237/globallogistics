@@ -105,8 +105,8 @@ const LiveShipmentMap: React.FC<Props> = ({ shipment, nowMs, height = 460 }) => 
       el.innerHTML = html;
       hubMarkers.current.push(new mapboxgl.Marker({ element: el }).setLngLat(c).addTo(m));
     };
-    add(plan.segments[0].from.coords, hubHtml('🟢', `Origin: ${shipment.origin || ''}`, '#10b981', 'Origin', 'above'));
-    add(plan.segments[plan.segments.length - 1].to.coords, hubHtml('📍', `Destination: ${shipment.destination || ''}`, '#ef4444', 'Destination', 'above'));
+    add(plan.segments[0].from.coords, hubHtml('🟢', `Origine : ${shipment.origin || ''}`, '#10b981', 'Origine', 'above'));
+    add(plan.segments[plan.segments.length - 1].to.coords, hubHtml('📍', `Destination : ${shipment.destination || ''}`, '#ef4444', 'Destination', 'above'));
     plan.stops.forEach((st) => {
       if (st.role === 'rest' || st.role === 'processing') return;
       add(st.coords, hubHtml(st.icon || '•', `${st.label} — ${st.name}`, st.role === 'transit' ? '#38bdf8' : '#a78bfa', shortHubLabel(st.name)));
@@ -140,12 +140,12 @@ const LiveShipmentMap: React.FC<Props> = ({ shipment, nowMs, height = 460 }) => 
     const atStop = v.kind === 'stop';
     const mode = v.kind === 'move' ? v.mode : v.stop?.type === 'seaport' ? 'sea' : v.stop?.type?.includes('airport') ? 'air' : 'road';
     let badge = '';
-    if (!started) badge = 'Awaiting pickup';
-    else if (paused) badge = shipment.pause_category === 'Transit Stop' ? `✈️ Held at ${v.name || 'airport'}` : '⏸ On hold';
+    if (!started) badge = "En attente d'enlèvement";
+    else if (paused) badge = shipment.pause_category === 'Transit Stop' ? `✈️ Retenu à ${v.name || "l'aéroport"}` : '⏸ En pause';
     else if (atStop) badge = `${v.icon} ${v.label}`;
-    else if (v.mode === 'air') badge = `✈️ In flight → ${shortHubLabel(v.segment?.to.name || '')}`;
-    else if (v.mode === 'sea') badge = `🚢 At sea → ${shortHubLabel(v.segment?.to.name || '')}`;
-    else badge = `🚛 On the road → ${shortHubLabel(v.segment?.to.name || '')}`;
+    else if (v.mode === 'air') badge = `✈️ En vol → ${shortHubLabel(v.segment?.to.name || '')}`;
+    else if (v.mode === 'sea') badge = `🚢 En mer → ${shortHubLabel(v.segment?.to.name || '')}`;
+    else badge = `🚛 Sur la route → ${shortHubLabel(v.segment?.to.name || '')}`;
     const key = `${mode}|${paused}|${atStop}|${badge}`;
     if (!vehicleMarker.current) {
       vehicleMarker.current = new mapboxgl.Marker({ element: document.createElement('div') })
@@ -175,10 +175,11 @@ const LiveShipmentMap: React.FC<Props> = ({ shipment, nowMs, height = 460 }) => 
   };
 
   if (!MAPBOX_TOKEN) {
-    return <div className="h-[380px] bg-gray-50 flex items-center justify-center text-sm text-gray-400">Map unavailable</div>;
+    return <div className="h-[380px] bg-gray-50 flex items-center justify-center text-sm text-gray-400">Carte indisponible</div>;
   }
 
   const modes = plan ? Array.from(new Set(plan.segments.map((s) => s.mode))) : [];
+  const lightTitle: Record<LightPreset, string> = { dawn: 'Aube', day: 'Jour', dusk: 'Crépuscule', night: 'Nuit' };
 
   return (
     <div className="relative" style={{ height: expanded ? '78vh' : height }}>
@@ -195,7 +196,7 @@ const LiveShipmentMap: React.FC<Props> = ({ shipment, nowMs, height = 460 }) => 
         </div>
         <div className="flex gap-1 bg-[#0f172a]/85 backdrop-blur p-1 rounded-lg shadow-lg">
           {LIGHT_PRESETS.map((p) => (
-            <button key={p} onClick={() => setLight(p)} title={p} aria-label={`${p} lighting`}
+            <button key={p} onClick={() => setLight(p)} title={lightTitle[p]} aria-label={`Éclairage ${lightTitle[p]}`}
               className={`w-7 h-6 rounded-md text-xs ${light === p ? 'bg-white' : 'hover:bg-white/10'}`}>{LIGHT_ICONS[p]}</button>
           ))}
         </div>
@@ -203,22 +204,22 @@ const LiveShipmentMap: React.FC<Props> = ({ shipment, nowMs, height = 460 }) => 
           {!finished && live && (
             <button onClick={startFollow}
               className={`h-8 px-2.5 rounded-lg shadow-lg flex items-center gap-1 text-[11px] font-semibold ${follow ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'}`}>
-              <LocateFixed size={13} /> {follow ? 'Following' : 'Follow'}
+              <LocateFixed size={13} /> {follow ? 'Suivi actif' : 'Suivre'}
             </button>
           )}
           <button onClick={() => { setFollow(false); fitWhole(); }} className="h-8 px-2.5 rounded-lg shadow-lg flex items-center gap-1 text-[11px] font-semibold bg-white text-gray-700">
-            <RouteIcon size={13} /> Route
+            <RouteIcon size={13} /> Itinéraire
           </button>
-          <button onClick={() => setExpanded((e) => !e)} aria-label={expanded ? 'Shrink map' : 'Expand map'} className="h-8 w-8 rounded-lg shadow-lg flex items-center justify-center bg-white text-gray-700">
+          <button onClick={() => setExpanded((e) => !e)} aria-label={expanded ? 'Réduire la carte' : 'Agrandir la carte'} className="h-8 w-8 rounded-lg shadow-lg flex items-center justify-center bg-white text-gray-700">
             {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
           </button>
         </div>
       </div>
       <div className="absolute bottom-9 left-3 z-10 bg-[#0f172a]/90 backdrop-blur px-3 py-1.5 rounded-lg shadow text-[10px] text-gray-200 flex gap-3 flex-wrap">
-        {modes.includes('road') && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.road }} />Truck</span>}
-        {modes.includes('air') && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.air }} />Flight</span>}
-        {modes.includes('sea') && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded border-t border-dashed" style={{ borderColor: MODE_COLORS.sea }} />Vessel</span>}
-        {started && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: DONE_COLOR }} />Completed</span>}
+        {modes.includes('road') && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.road }} />Camion</span>}
+        {modes.includes('air') && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: MODE_COLORS.air }} />Vol</span>}
+        {modes.includes('sea') && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded border-t border-dashed" style={{ borderColor: MODE_COLORS.sea }} />Navire</span>}
+        {started && <span className="flex items-center gap-1"><span className="w-3 h-0.5 rounded" style={{ background: DONE_COLOR }} />Effectué</span>}
       </div>
       <style>{MARKER_KEYFRAMES}</style>
     </div>

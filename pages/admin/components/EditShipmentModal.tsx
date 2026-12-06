@@ -44,15 +44,15 @@ const EditShipmentModal: React.FC<Props> = ({ shipment, onClose, onSaved }) => {
 
   if (!shipment) return null;
   const r = shipment.raw;
-  const isAnimal = shipment.type === 'Live Animals';
+  const isAnimal = shipment.type === 'Live Animals' || shipment.type === 'Animaux vivants';
   const finished = ['delivered', 'returned'].includes(shipment.status);
   const set = (k: string, v: string) => setF((p) => ({ ...p, [k]: v }));
 
   const save = async () => {
     setError('');
-    if (!f.sender_name.trim() || !f.receiver_name.trim()) return setError('Sender and receiver names are required.');
+    if (!f.sender_name.trim() || !f.receiver_name.trim()) return setError('Les noms de l’expéditeur et du destinataire sont requis.');
     for (const k of ['sender_email', 'receiver_email']) {
-      if (f[k].trim() && !EMAIL_RE.test(f[k].trim())) return setError(`${k.startsWith('sender') ? 'Sender' : 'Receiver'} email is not valid.`);
+      if (f[k].trim() && !EMAIL_RE.test(f[k].trim())) return setError(`L’e-mail du ${k.startsWith('sender') ? 'l’expéditeur' : 'destinataire'} est invalide.`);
     }
     const payload: Record<string, any> = {};
     const original: Record<string, string> = {
@@ -65,12 +65,12 @@ const EditShipmentModal: React.FC<Props> = ({ shipment, onClose, onSaved }) => {
     });
     if (f.estimated_delivery && f.estimated_delivery !== toLocalInput(r.estimated_delivery)) {
       const d = new Date(f.estimated_delivery);
-      if (isNaN(d.getTime())) return setError('Invalid arrival date.');
-      if (!finished && d.getTime() <= Date.now()) return setError('The arrival time must be in the future.');
+      if (isNaN(d.getTime())) return setError('Date d’arrivée invalide.');
+      if (!finished && d.getTime() <= Date.now()) return setError('L’heure d’arrivée doit être dans le futur.');
       payload.estimated_delivery = d.toISOString();
     }
     if (isAnimal) {
-      if (!pet.species) return setError('Species is required for live animals.');
+      if (!pet.species) return setError('L’espèce est requise pour les animaux vivants.');
       payload.pet_details = pet;
     }
     if (Object.keys(payload).length === 0) { onClose(); return; }
@@ -78,10 +78,10 @@ const EditShipmentModal: React.FC<Props> = ({ shipment, onClose, onSaved }) => {
     setSaving(true);
     try {
       await api.shipments.update(shipment.trackingId, payload);
-      onSaved(`💾 ${shipment.trackingId} updated`);
+      onSaved(`💾 ${shipment.trackingId} mise à jour`);
       onClose();
     } catch (e: any) {
-      setError(e.message || 'Failed to update the shipment.');
+      setError(e.message || 'Impossible de mettre à jour l’expédition.');
     } finally {
       setSaving(false);
     }
@@ -99,53 +99,64 @@ const EditShipmentModal: React.FC<Props> = ({ shipment, onClose, onSaved }) => {
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
-            <h3 className="text-lg font-bold text-[#0a192f]">Edit Shipment</h3>
+            <h3 className="text-lg font-bold text-[#0a192f]">Modifier l’expédition</h3>
             <p className="text-xs text-gray-400 font-mono">{shipment.trackingId}</p>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Close"><X size={20} className="text-gray-500" /></button>
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Fermer"><X size={20} className="text-gray-500" /></button>
         </div>
         <div className="p-6 space-y-4 overflow-y-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label className={labelCls}>Sender name *</label><input className={input} value={f.sender_name || ''} onChange={(e) => set('sender_name', e.target.value)} /></div>
-            <div><label className={labelCls}>Receiver name *</label><input className={input} value={f.receiver_name || ''} onChange={(e) => set('receiver_name', e.target.value)} /></div>
-            <div><label className={labelCls}>Sender email</label><input type="email" className={input} value={f.sender_email || ''} onChange={(e) => set('sender_email', e.target.value)} /></div>
-            <div><label className={labelCls}>Receiver email</label><input type="email" className={input} value={f.receiver_email || ''} onChange={(e) => set('receiver_email', e.target.value)} /></div>
-            <div><label className={labelCls}>Sender phone</label><input className={input} value={f.sender_phone || ''} onChange={(e) => set('sender_phone', e.target.value)} /></div>
-            <div><label className={labelCls}>Receiver phone</label><input className={input} value={f.receiver_phone || ''} onChange={(e) => set('receiver_phone', e.target.value)} /></div>
-            <div><label className={labelCls}>Weight</label><input className={input} value={f.weight || ''} onChange={(e) => set('weight', e.target.value)} placeholder="e.g. 12 kg" /></div>
+            <div><label className={labelCls}>Nom de l’expéditeur *</label><input className={input} value={f.sender_name || ''} onChange={(e) => set('sender_name', e.target.value)} /></div>
+            <div><label className={labelCls}>Nom du destinataire *</label><input className={input} value={f.receiver_name || ''} onChange={(e) => set('receiver_name', e.target.value)} /></div>
+            <div><label className={labelCls}>E-mail de l’expéditeur</label><input type="email" className={input} value={f.sender_email || ''} onChange={(e) => set('sender_email', e.target.value)} /></div>
+            <div><label className={labelCls}>E-mail du destinataire</label><input type="email" className={input} value={f.receiver_email || ''} onChange={(e) => set('receiver_email', e.target.value)} /></div>
+            <div><label className={labelCls}>Téléphone de l’expéditeur</label><input className={input} value={f.sender_phone || ''} onChange={(e) => set('sender_phone', e.target.value)} /></div>
+            <div><label className={labelCls}>Téléphone du destinataire</label><input className={input} value={f.receiver_phone || ''} onChange={(e) => set('receiver_phone', e.target.value)} /></div>
+            <div><label className={labelCls}>Poids</label><input className={input} value={f.weight || ''} onChange={(e) => set('weight', e.target.value)} placeholder="ex. 12 kg" /></div>
             <div>
-              <label className={labelCls}>Arrival date & time</label>
+              <label className={labelCls}>Date et heure d’arrivée</label>
               <input type="datetime-local" className={input} value={f.estimated_delivery || ''} onChange={(e) => set('estimated_delivery', e.target.value)} />
             </div>
           </div>
           <p className="text-[11px] text-gray-400 -mt-2">
-            Changing the arrival time fixes it: extra time is spent at hubs, less time speeds the journey up. Adding or removing transit stops re-plans it again.
+            Modifier l’heure d’arrivée la fige : du temps supplémentaire est passé aux hubs, moins de temps accélère le trajet. Ajouter ou retirer des escales replanifie l’itinéraire.
           </p>
           <div><label className={labelCls}>Description</label><input className={input} value={f.description || ''} onChange={(e) => set('description', e.target.value)} /></div>
-          <div><label className={labelCls}>Special instructions</label>
+          <div><label className={labelCls}>Instructions spéciales</label>
             <textarea rows={2} className={`${input} resize-none`} value={f.special_instructions || ''} onChange={(e) => set('special_instructions', e.target.value)} />
           </div>
 
           {isAnimal && (
             <div className="bg-amber-50/50 border border-amber-200 rounded-lg p-3 space-y-3">
-              <p className="text-xs font-bold text-[#0a192f] uppercase">🐾 Animal details</p>
+              <p className="text-xs font-bold text-[#0a192f] uppercase">🐾 Détails de l’animal</p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Species *</label>
+                  <label className={labelCls}>Espèce *</label>
                   <select className={`${input} bg-white`} value={pet.species || ''} onChange={(e) => setPet((p) => ({ ...p, species: e.target.value }))}>
-                    <option value="">Select…</option>
-                    {['Dog', 'Cat', 'Bird', 'Rabbit', 'Reptile', 'Fish', 'Horse', 'Livestock', 'Exotic', 'Other'].map((s) => <option key={s}>{s}</option>)}
+                    <option value="">Sélectionner…</option>
+                    {[
+                      ['Dog', 'Chien'],
+                      ['Cat', 'Chat'],
+                      ['Bird', 'Oiseau'],
+                      ['Rabbit', 'Lapin'],
+                      ['Reptile', 'Reptile'],
+                      ['Fish', 'Poisson'],
+                      ['Horse', 'Cheval'],
+                      ['Livestock', 'Bétail'],
+                      ['Exotic', 'Exotique'],
+                      ['Other', 'Autre'],
+                    ].map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
                   </select>
                 </div>
-                {petField('breed', 'Breed')}
-                {petField('microchipId', 'Microchip ID')}
-                {petField('medications', 'Medications')}
-                {petField('vetName', 'Vet name')}
-                {petField('vetPhone', 'Vet phone')}
-                {petField('tempMin', 'Min temp (°C)', 'number')}
-                {petField('tempMax', 'Max temp (°C)', 'number')}
-                {petField('feedingSchedule', 'Feeding schedule')}
-                {petField('specialCare', 'Special care')}
+                {petField('breed', 'Race')}
+                {petField('microchipId', 'N° de puce électronique')}
+                {petField('medications', 'Médicaments')}
+                {petField('vetName', 'Nom du vétérinaire')}
+                {petField('vetPhone', 'Téléphone du vétérinaire')}
+                {petField('tempMin', 'Temp. min (°C)', 'number')}
+                {petField('tempMax', 'Temp. max (°C)', 'number')}
+                {petField('feedingSchedule', 'Programme d’alimentation')}
+                {petField('specialCare', 'Soins particuliers')}
               </div>
             </div>
           )}
@@ -153,10 +164,10 @@ const EditShipmentModal: React.FC<Props> = ({ shipment, onClose, onSaved }) => {
           {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">{error}</p>}
         </div>
         <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
-          <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Cancel</button>
+          <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50">Annuler</button>
           <button onClick={save} disabled={saving}
             className="flex-1 px-4 py-2.5 bg-[#0a192f] text-white text-sm font-medium rounded-lg hover:bg-[#112d57] disabled:opacity-40 flex items-center justify-center gap-2">
-            {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : 'Save changes'}
+            {saving ? <><Loader2 size={14} className="animate-spin" /> Enregistrement…</> : 'Enregistrer les modifications'}
           </button>
         </div>
       </div>

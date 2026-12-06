@@ -19,7 +19,7 @@ export type LightPreset = 'dawn' | 'day' | 'dusk' | 'night';
 export const MAP_STYLES: Record<StyleKey, { label: string; url: string; standard: boolean }> = {
   standard: { label: '3D', url: 'mapbox://styles/mapbox/standard', standard: true },
   satellite: { label: 'Satellite', url: 'mapbox://styles/mapbox/standard-satellite', standard: true },
-  dark: { label: 'Dark', url: 'mapbox://styles/mapbox/dark-v11', standard: false },
+  dark: { label: 'Sombre', url: 'mapbox://styles/mapbox/dark-v11', standard: false },
 };
 
 export const LIGHT_PRESETS: LightPreset[] = ['dawn', 'day', 'dusk', 'night'];

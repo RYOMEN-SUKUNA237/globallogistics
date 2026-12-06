@@ -144,12 +144,12 @@ router.post('/subscribe', async (req, res) => {
     const { tracking_id, email, name } = req.body;
 
     if (!tracking_id || !email) {
-      return res.status(400).json({ error: 'tracking_id and email are required.' });
+      return res.status(400).json({ error: 'Le numéro de suivi et l’adresse e-mail sont requis.' });
     }
 
     // Validate email format
     if (!/\S+@\S+\.\S+/.test(email)) {
-      return res.status(400).json({ error: 'Invalid email address.' });
+      return res.status(400).json({ error: 'Adresse e-mail invalide.' });
     }
 
     // Verify tracking ID exists
@@ -158,7 +158,7 @@ router.post('/subscribe', async (req, res) => {
       [tracking_id]
     );
     if (shipmentRows.length === 0) {
-      return res.status(404).json({ error: 'Invalid tracking ID. Please enter a valid tracking number.' });
+      return res.status(404).json({ error: 'Numéro de suivi invalide. Veuillez saisir un numéro valide.' });
     }
 
     // Upsert subscriber
@@ -170,11 +170,11 @@ router.post('/subscribe', async (req, res) => {
     );
 
     res.status(201).json({
-      message: 'Successfully subscribed! You will receive email updates for this shipment.',
+      message: 'Inscription confirmée ! Vous recevrez les mises à jour par e-mail pour cette expédition.',
     });
   } catch (err) {
     console.error('Subscribe error:', err.message);
-    res.status(500).json({ error: 'Failed to subscribe.' });
+    res.status(500).json({ error: 'Impossible de finaliser l’inscription.' });
   }
 });
 
@@ -183,7 +183,7 @@ router.post('/unsubscribe', async (req, res) => {
   try {
     const { tracking_id, email } = req.body;
     if (!tracking_id || !email) {
-      return res.status(400).json({ error: 'tracking_id and email are required.' });
+      return res.status(400).json({ error: 'Le numéro de suivi et l’adresse e-mail sont requis.' });
     }
 
     await pool.query(
@@ -191,10 +191,10 @@ router.post('/unsubscribe', async (req, res) => {
       [tracking_id, email]
     );
 
-    res.json({ message: 'Unsubscribed successfully.' });
+    res.json({ message: 'Désinscription effectuée avec succès.' });
   } catch (err) {
     console.error('Unsubscribe error:', err.message);
-    res.status(500).json({ error: 'Failed to unsubscribe.' });
+    res.status(500).json({ error: 'Impossible de vous désinscrire.' });
   }
 });
 
@@ -237,7 +237,7 @@ router.get('/admin/drafts', authMiddleware, async (req, res) => {
     res.json({ drafts, counts });
   } catch (err) {
     console.error('List drafts error:', err.message);
-    res.status(500).json({ error: 'Failed to fetch drafts.' });
+    res.status(500).json({ error: 'Impossible de charger les brouillons.' });
   }
 });
 
@@ -245,11 +245,11 @@ router.get('/admin/drafts', authMiddleware, async (req, res) => {
 router.get('/admin/drafts/:id', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM email_drafts WHERE id = $1', [req.params.id]);
-    if (!rows[0]) return res.status(404).json({ error: 'Draft not found.' });
+    if (!rows[0]) return res.status(404).json({ error: 'Brouillon introuvable.' });
     res.json({ draft: rows[0] });
   } catch (err) {
     console.error('Get draft error:', err.message);
-    res.status(500).json({ error: 'Failed to fetch draft.' });
+    res.status(500).json({ error: 'Impossible de charger le brouillon.' });
   }
 });
 
@@ -265,11 +265,11 @@ router.put('/admin/drafts/:id', authMiddleware, async (req, res) => {
       WHERE id = $4 AND status = 'draft' RETURNING *`,
       [subject || null, html_body || null, text_body || null, req.params.id]
     );
-    if (!rows[0]) return res.status(404).json({ error: 'Draft not found or already sent.' });
-    res.json({ draft: rows[0], message: 'Draft updated.' });
+    if (!rows[0]) return res.status(404).json({ error: 'Brouillon introuvable ou déjà envoyé.' });
+    res.json({ draft: rows[0], message: 'Brouillon mis à jour.' });
   } catch (err) {
     console.error('Update draft error:', err.message);
-    res.status(500).json({ error: 'Failed to update draft.' });
+    res.status(500).json({ error: 'Impossible de mettre à jour le brouillon.' });
   }
 });
 
@@ -278,8 +278,8 @@ router.post('/admin/drafts/:id/send', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM email_drafts WHERE id = $1', [req.params.id]);
     const draft = rows[0];
-    if (!draft) return res.status(404).json({ error: 'Draft not found.' });
-    if (draft.status === 'sent') return res.status(400).json({ error: 'Email already sent.' });
+    if (!draft) return res.status(404).json({ error: 'Brouillon introuvable.' });
+    if (draft.status === 'sent') return res.status(400).json({ error: 'Cet e-mail a déjà été envoyé.' });
 
     // Send the email
     const result = await sendMail({
@@ -294,13 +294,13 @@ router.post('/admin/drafts/:id/send', authMiddleware, async (req, res) => {
         "UPDATE email_drafts SET status = 'sent', sent_at = NOW() WHERE id = $1",
         [draft.id]
       );
-      res.json({ message: 'Email sent successfully!', messageId: result.messageId });
+      res.json({ message: 'E-mail envoyé avec succès !', messageId: result.messageId });
     } else {
-      res.status(500).json({ error: `Failed to send: ${result.error}` });
+      res.status(500).json({ error: `Échec de l’envoi : ${result.error}` });
     }
   } catch (err) {
     console.error('Send draft error:', err.message);
-    res.status(500).json({ error: 'Failed to send email.' });
+    res.status(500).json({ error: 'Impossible d’envoyer l’e-mail.' });
   }
 });
 
@@ -311,11 +311,11 @@ router.patch('/admin/drafts/:id/cancel', authMiddleware, async (req, res) => {
       "UPDATE email_drafts SET status = 'cancelled' WHERE id = $1 AND status = 'draft' RETURNING *",
       [req.params.id]
     );
-    if (!rows[0]) return res.status(404).json({ error: 'Draft not found or already processed.' });
-    res.json({ message: 'Draft cancelled.' });
+    if (!rows[0]) return res.status(404).json({ error: 'Brouillon introuvable ou déjà traité.' });
+    res.json({ message: 'Brouillon annulé.' });
   } catch (err) {
     console.error('Cancel draft error:', err.message);
-    res.status(500).json({ error: 'Failed to cancel draft.' });
+    res.status(500).json({ error: 'Impossible d’annuler le brouillon.' });
   }
 });
 
@@ -323,11 +323,11 @@ router.patch('/admin/drafts/:id/cancel', authMiddleware, async (req, res) => {
 router.delete('/admin/drafts/:id', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('DELETE FROM email_drafts WHERE id = $1 RETURNING id', [req.params.id]);
-    if (!rows[0]) return res.status(404).json({ error: 'Draft not found.' });
-    res.json({ message: 'Draft deleted.' });
+    if (!rows[0]) return res.status(404).json({ error: 'Brouillon introuvable.' });
+    res.json({ message: 'Brouillon supprimé.' });
   } catch (err) {
     console.error('Delete draft error:', err.message);
-    res.status(500).json({ error: 'Failed to delete draft.' });
+    res.status(500).json({ error: 'Impossible de supprimer le brouillon.' });
   }
 });
 
@@ -346,7 +346,7 @@ router.get('/admin/subscribers', authMiddleware, async (req, res) => {
     res.json({ subscribers: rows });
   } catch (err) {
     console.error('List subscribers error:', err.message);
-    res.status(500).json({ error: 'Failed to fetch subscribers.' });
+    res.status(500).json({ error: 'Impossible de charger les abonnés.' });
   }
 });
 

@@ -55,7 +55,7 @@ router.get('/', authMiddleware, async (req, res) => {
     });
   } catch (err) {
     console.error('List customers error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -64,7 +64,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM customers WHERE id::text = $1 OR customer_id = $1', [req.params.id]);
     const customer = rows[0];
-    if (!customer) return res.status(404).json({ error: 'Customer not found.' });
+    if (!customer) return res.status(404).json({ error: 'Client introuvable.' });
 
     // Get customer shipments
     const { rows: shipments } = await pool.query('SELECT * FROM shipments WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 20', [customer.customer_id]);
@@ -72,7 +72,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
     res.json({ customer, shipments });
   } catch (err) {
     console.error('Get customer error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -82,12 +82,12 @@ router.post('/', authMiddleware, async (req, res) => {
     const { contact_name, company_name, email, phone, address, city, state, country, postal_code, type, notes } = req.body;
 
     if (!contact_name || !email || !phone) {
-      return res.status(400).json({ error: 'contact_name, email, and phone are required.' });
+      return res.status(400).json({ error: 'Le nom du contact, l’e-mail et le téléphone sont requis.' });
     }
 
     const { rows: existing } = await pool.query('SELECT id FROM customers WHERE email = $1', [email]);
     if (existing.length > 0) {
-      return res.status(409).json({ error: 'A customer with this email already exists.' });
+      return res.status(409).json({ error: 'Un client avec cet e-mail existe déjà.' });
     }
 
     // Generate unique customer ID
@@ -111,12 +111,12 @@ router.post('/', authMiddleware, async (req, res) => {
 
     const customer = inserted[0];
 
-    await notify('customer_registered', 'New Customer Registered', `${contact_name} (${customerId}) has been registered.`, 'info');
+    await notify('customer_registered', 'Nouveau client enregistré', `${contact_name} (${customerId}) a été enregistré.`, 'info');
 
     res.status(201).json({ customer });
   } catch (err) {
     console.error('Register customer error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -125,7 +125,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM customers WHERE id::text = $1 OR customer_id = $1', [req.params.id]);
     const customer = rows[0];
-    if (!customer) return res.status(404).json({ error: 'Customer not found.' });
+    if (!customer) return res.status(404).json({ error: 'Client introuvable.' });
 
     const required = ['contact_name', 'email', 'phone', 'country'];
     const optional = ['company_name', 'address', 'city', 'state', 'postal_code', 'notes'];
@@ -133,7 +133,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     for (const key of required) {
       if (req.body[key] === undefined) continue;
       const v = String(req.body[key]).trim();
-      if (!v) return res.status(400).json({ error: `${key.replace('_', ' ')} cannot be empty.` });
+      if (!v) return res.status(400).json({ error: `Le champ ${key} ne peut pas être vide.` });
       updates[key] = v;
     }
     for (const key of optional) {
@@ -141,16 +141,16 @@ router.put('/:id', authMiddleware, async (req, res) => {
       updates[key] = req.body[key] === null ? null : String(req.body[key]).trim() || null;
     }
     if (req.body.type !== undefined) {
-      if (!['individual', 'business'].includes(req.body.type)) return res.status(400).json({ error: 'Invalid customer type.' });
+      if (!['individual', 'business'].includes(req.body.type)) return res.status(400).json({ error: 'Type de client invalide.' });
       updates.type = req.body.type;
     }
     if (req.body.status !== undefined) {
-      if (!['active', 'inactive'].includes(req.body.status)) return res.status(400).json({ error: 'Invalid status.' });
+      if (!['active', 'inactive'].includes(req.body.status)) return res.status(400).json({ error: 'Statut invalide.' });
       updates.status = req.body.status;
     }
     if (updates.email && updates.email.toLowerCase() !== String(customer.email).toLowerCase()) {
       const { rows: dup } = await pool.query('SELECT id FROM customers WHERE LOWER(email) = LOWER($1) AND id <> $2', [updates.email, customer.id]);
-      if (dup.length) return res.status(409).json({ error: 'Another customer already uses this email.' });
+      if (dup.length) return res.status(409).json({ error: 'Un autre client utilise déjà cet e-mail.' });
     }
 
     const keys = Object.keys(updates);
@@ -165,7 +165,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     res.json({ customer: updated[0] });
   } catch (err) {
     console.error('Update customer error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -174,13 +174,13 @@ router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM customers WHERE id::text = $1 OR customer_id = $1', [req.params.id]);
     const customer = rows[0];
-    if (!customer) return res.status(404).json({ error: 'Customer not found.' });
+    if (!customer) return res.status(404).json({ error: 'Client introuvable.' });
 
     await pool.query('DELETE FROM customers WHERE id = $1', [customer.id]);
-    res.json({ message: 'Customer deleted successfully.' });
+    res.json({ message: 'Client supprimé avec succès.' });
   } catch (err) {
     console.error('Delete customer error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 

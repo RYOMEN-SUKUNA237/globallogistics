@@ -73,8 +73,8 @@ const RoutePreviewMap: React.FC<Props> = ({ segments, stops, vehicle, height = 2
       markers.current.push(new mapboxgl.Marker({ element: el }).setLngLat(c).addTo(m));
     };
     if (segments.length) {
-      dot(segments[0].from.coords, '#10b981', `Origin: ${segments[0].from.name}`);
-      dot(segments[segments.length - 1].to.coords, '#ef4444', `Destination: ${segments[segments.length - 1].to.name}`);
+      dot(segments[0].from.coords, '#10b981', `Origine : ${segments[0].from.name}`);
+      dot(segments[segments.length - 1].to.coords, '#ef4444', `Destination : ${segments[segments.length - 1].to.name}`);
     }
     stops.filter((s) => s.role !== 'rest' && s.role !== 'processing').forEach((s) => dot(s.coords, s.role === 'transit' ? '#38bdf8' : '#a78bfa', `${s.label} — ${s.name}`, s.icon));
 

@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  MessageCircle, Search, Send, User, Clock, CheckCheck, Check,
-  Archive, RotateCcw, Loader2, Inbox, Filter, X, Mail, MailOpen
+  MessageCircle, Search, Send, User, CheckCheck,
+  Archive, RotateCcw, Loader2, Inbox, X
 } from 'lucide-react';
 import * as api from '../../services/api';
 import { useDebounced } from './components/useDebounced';
@@ -32,6 +31,12 @@ interface Message {
   created_at: string;
 }
 
+const FILTER_LABELS: Record<'all' | 'open' | 'closed', string> = {
+  all: 'Toutes',
+  open: 'Ouvertes',
+  closed: 'Fermées',
+};
+
 const Messages: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -55,7 +60,6 @@ const Messages: React.FC = () => {
     }, 100);
   }, []);
 
-  // Fetch conversations
   const fetchConversations = useCallback(async () => {
     try {
       const res = await api.messages.adminListConversations({
@@ -65,7 +69,7 @@ const Messages: React.FC = () => {
       setConversations(res.conversations || []);
       setUnreadTotal(res.unread_total || 0);
     } catch (err: any) {
-      setError(err.message || 'Failed to load conversations.');
+      setError(err.message || 'Échec du chargement des conversations.');
     } finally {
       setLoading(false);
     }
@@ -73,13 +77,11 @@ const Messages: React.FC = () => {
 
   useEffect(() => { fetchConversations(); }, [fetchConversations]);
 
-  // Poll conversations every 5s
   useEffect(() => {
     const interval = setInterval(fetchConversations, 5000);
     return () => clearInterval(interval);
   }, [fetchConversations]);
 
-  // Load conversation messages
   const openConversation = async (convo: Conversation) => {
     setSelectedId(convo.id);
     setSelectedConvo(convo);
@@ -89,18 +91,16 @@ const Messages: React.FC = () => {
       setMessages(res.messages || []);
       setSelectedConvo(res.conversation);
       scrollToBottom();
-      // Update the conversation in the list to reflect read status
       setConversations(prev =>
         prev.map(c => c.id === convo.id ? { ...c, unread_count: 0 } : c)
       );
     } catch (err: any) {
-      setError(err.message || 'Failed to open the conversation.');
+      setError(err.message || "Impossible d'ouvrir la conversation.");
     } finally {
       setMessagesLoading(false);
     }
   };
 
-  // Poll messages for selected conversation
   useEffect(() => {
     if (!selectedId) return;
 
@@ -118,7 +118,6 @@ const Messages: React.FC = () => {
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, [selectedId, messages.length]);
 
-  // Send reply
   const sendReply = async () => {
     if (!replyText.trim() || !selectedId || sending) return;
     const content = replyText.trim();
@@ -131,7 +130,7 @@ const Messages: React.FC = () => {
       scrollToBottom();
       fetchConversations();
     } catch (err: any) {
-      setError(err.message || 'Your reply could not be sent.');
+      setError(err.message || "Votre réponse n'a pas pu être envoyée.");
       setReplyText(content);
     } finally {
       setSending(false);
@@ -157,7 +156,7 @@ const Messages: React.FC = () => {
         setSelectedConvo(prev => prev ? { ...prev, status: prev.status === 'open' ? 'closed' : 'open' } : null);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to update the conversation.');
+      setError(err.message || 'Échec de la mise à jour de la conversation.');
     }
   };
 
@@ -167,26 +166,25 @@ const Messages: React.FC = () => {
     const now = new Date();
     const diffMs = now.getTime() - d.getTime();
     const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffMins < 1) return "À l'instant";
+    if (diffMins < 60) return `il y a ${diffMins} min`;
     const diffHrs = Math.floor(diffMins / 60);
-    if (diffHrs < 24) return `${diffHrs}h ago`;
+    if (diffHrs < 24) return `il y a ${diffHrs} h`;
     const diffDays = Math.floor(diffHrs / 24);
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return d.toLocaleDateString();
+    if (diffDays < 7) return `il y a ${diffDays} j`;
+    return d.toLocaleDateString('fr-FR');
   };
 
   const formatFullTime = (dateStr: string) => {
     if (!dateStr) return '';
     const d = new Date(dateStr);
-    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleString('fr-FR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
   return (
     <div className="h-[calc(100vh-120px)] flex bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       {/* Conversation list panel */}
       <div className={`${selectedId ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 border-r border-gray-200 flex-shrink-0`}>
-        {/* List header */}
         <div className="px-5 py-4 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
@@ -204,7 +202,7 @@ const Messages: React.FC = () => {
                     filter === f ? 'bg-[#0a192f] text-white' : 'text-gray-500 hover:bg-gray-100'
                   }`}
                 >
-                  {f.charAt(0).toUpperCase() + f.slice(1)}
+                  {FILTER_LABELS[f]}
                 </button>
               ))}
             </div>
@@ -213,7 +211,7 @@ const Messages: React.FC = () => {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search conversations..."
+              placeholder="Rechercher une conversation..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-[#0a192f] focus:ring-1 focus:ring-[#0a192f] outline-none"
@@ -224,11 +222,10 @@ const Messages: React.FC = () => {
         {error && (
           <div className="mx-5 mt-3 flex items-center justify-between bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg">
             {error}
-            <button onClick={() => setError('')} aria-label="Dismiss"><X size={12} /></button>
+            <button onClick={() => setError('')} aria-label="Fermer"><X size={12} /></button>
           </div>
         )}
 
-        {/* Conversation list */}
         <div className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center h-40">
@@ -237,8 +234,8 @@ const Messages: React.FC = () => {
           ) : conversations.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 text-gray-400">
               <Inbox size={32} className="mb-2" />
-              <p className="text-sm font-medium">No conversations yet</p>
-              <p className="text-xs">Messages from visitors will appear here</p>
+              <p className="text-sm font-medium">Aucune conversation</p>
+              <p className="text-xs">Les messages des visiteurs apparaîtront ici</p>
             </div>
           ) : (
             conversations.map(convo => (
@@ -267,8 +264,8 @@ const Messages: React.FC = () => {
                     )}
                     <div className="flex items-center justify-between mt-1">
                       <p className={`text-xs truncate ${convo.unread_count > 0 ? 'text-gray-700 font-medium' : 'text-gray-500'}`}>
-                        {convo.last_sender_type === 'admin' && <span className="text-blue-500">You: </span>}
-                        {convo.last_message || 'No messages'}
+                        {convo.last_sender_type === 'admin' && <span className="text-blue-500">Vous : </span>}
+                        {convo.last_message || 'Aucun message'}
                       </p>
                       <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                         {convo.unread_count > 0 && (
@@ -277,7 +274,7 @@ const Messages: React.FC = () => {
                           </span>
                         )}
                         {convo.status === 'closed' && (
-                          <span className="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded font-medium">Closed</span>
+                          <span className="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded font-medium">Fermée</span>
                         )}
                       </div>
                     </div>
@@ -296,12 +293,11 @@ const Messages: React.FC = () => {
             <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
               <MessageCircle size={28} className="text-gray-300" />
             </div>
-            <p className="text-sm font-medium text-gray-500">Select a conversation</p>
-            <p className="text-xs mt-1">Choose from the list to view and reply</p>
+            <p className="text-sm font-medium text-gray-500">Sélectionnez une conversation</p>
+            <p className="text-xs mt-1">Choisissez dans la liste pour lire et répondre</p>
           </div>
         ) : (
           <>
-            {/* Conversation header */}
             <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-3">
                 <button
@@ -318,10 +314,10 @@ const Messages: React.FC = () => {
                 <div>
                   <p className="text-sm font-semibold text-[#0a192f]">{selectedConvo?.visitor_name}</p>
                   <p className="text-[11px] text-gray-400">
-                    {selectedConvo?.visitor_email || 'No email'}
+                    {selectedConvo?.visitor_email || "Pas d'e-mail"}
                     {' · '}
                     <span className={selectedConvo?.status === 'open' ? 'text-green-500' : 'text-gray-400'}>
-                      {selectedConvo?.status === 'open' ? 'Active' : 'Closed'}
+                      {selectedConvo?.status === 'open' ? 'Active' : 'Fermée'}
                     </span>
                   </p>
                 </div>
@@ -336,13 +332,12 @@ const Messages: React.FC = () => {
                         : 'bg-green-50 text-green-700 hover:bg-green-100'
                     }`}
                   >
-                    {selectedConvo.status === 'open' ? <><Archive size={12} /> Close</> : <><RotateCcw size={12} /> Reopen</>}
+                    {selectedConvo.status === 'open' ? <><Archive size={12} /> Fermer</> : <><RotateCcw size={12} /> Rouvrir</>}
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Messages */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 bg-gray-50/50">
               {messagesLoading ? (
                 <div className="flex items-center justify-center h-40">
@@ -350,7 +345,7 @@ const Messages: React.FC = () => {
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-40 text-gray-400">
-                  <p className="text-sm">No messages in this conversation</p>
+                  <p className="text-sm">Aucun message dans cette conversation</p>
                 </div>
               ) : (
                 messages.map((msg, i) => {
@@ -363,7 +358,7 @@ const Messages: React.FC = () => {
                       {showDate && (
                         <div className="flex items-center justify-center my-2">
                           <span className="text-[10px] text-gray-400 bg-gray-100 px-3 py-1 rounded-full">
-                            {new Date(msg.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
+                            {new Date(msg.created_at).toLocaleDateString('fr-FR', { month: 'long', day: 'numeric', year: 'numeric' })}
                           </span>
                         </div>
                       )}
@@ -401,17 +396,16 @@ const Messages: React.FC = () => {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Reply input */}
             <div className="border-t border-gray-200 px-5 py-3 bg-white flex-shrink-0">
               {selectedConvo?.status === 'closed' ? (
                 <div className="flex items-center justify-center gap-2 py-2 text-gray-400 text-sm">
                   <Archive size={14} />
-                  <span>This conversation is closed.</span>
+                  <span>Cette conversation est fermée.</span>
                   <button
                     onClick={() => selectedConvo && toggleConvoStatus(selectedConvo)}
                     className="text-blue-500 hover:underline font-medium"
                   >
-                    Reopen
+                    Rouvrir
                   </button>
                 </div>
               ) : (
@@ -420,7 +414,7 @@ const Messages: React.FC = () => {
                     value={replyText}
                     onChange={e => setReplyText(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Type your reply..."
+                    placeholder="Écrivez votre réponse..."
                     rows={1}
                     className="flex-1 resize-none px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-[#0a192f] focus:ring-1 focus:ring-[#0a192f] outline-none max-h-24"
                     style={{ minHeight: '42px' }}
@@ -431,7 +425,7 @@ const Messages: React.FC = () => {
                     className="h-[42px] px-4 rounded-xl bg-[#0a192f] text-white flex items-center justify-center gap-2 hover:bg-[#112d57] transition-colors disabled:opacity-40 text-sm font-medium flex-shrink-0"
                   >
                     {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                    Reply
+                    Répondre
                   </button>
                 </div>
               )}

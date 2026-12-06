@@ -5,16 +5,16 @@ const API_BASE = '/api';
 // Refresh token: Supabase refresh token stored separately — used to silently renew
 
 export function getToken(): string | null {
-  return localStorage.getItem('ntl_token');
+  return localStorage.getItem('ge_token');
 }
 
 export function setToken(token: string): void {
-  localStorage.setItem('ntl_token', token);
+  localStorage.setItem('ge_token', token);
 }
 
 export function removeToken(): void {
-  localStorage.removeItem('ntl_token');
-  localStorage.removeItem('ntl_refresh_token');
+  localStorage.removeItem('ge_token');
+  localStorage.removeItem('ge_refresh_token');
 }
 
 export function isAuthenticated(): boolean {
@@ -22,11 +22,11 @@ export function isAuthenticated(): boolean {
 }
 
 export function getRefreshToken(): string | null {
-  return localStorage.getItem('ntl_refresh_token');
+  return localStorage.getItem('ge_refresh_token');
 }
 
 export function setRefreshToken(token: string): void {
-  if (token) localStorage.setItem('ntl_refresh_token', token);
+  if (token) localStorage.setItem('ge_refresh_token', token);
 }
 
 // ─── TOKEN REFRESH (client-side via Supabase JS) ────────────────────────
@@ -72,7 +72,7 @@ async function tryRefreshToken(): Promise<boolean> {
 // ─── SESSION EXPIRY ──────────────────────────────────────────────────────
 // Fired at most once per signed-in session: only for requests that carried a
 // token, never for the login request itself, and re-armed on the next login.
-export const SESSION_EXPIRED_EVENT = 'ntl:session-expired';
+export const SESSION_EXPIRED_EVENT = 'ge:session-expired';
 let sessionExpiredSent = false;
 
 function notifySessionExpired() {
@@ -125,7 +125,7 @@ async function apiFetch(endpoint: string, options: RequestInit = {}, _retried = 
     // Refresh failed — clear tokens and tell the dashboard (once) to show the login screen
     removeToken();
     notifySessionExpired();
-    throw new Error('Session expired. Please log in again.');
+    throw new Error('Session expirée. Veuillez vous reconnecter.');
   }
 
   // ── Parse response
@@ -133,12 +133,12 @@ async function apiFetch(endpoint: string, options: RequestInit = {}, _retried = 
   try {
     data = await res.json();
   } catch {
-    if (!res.ok) throw new Error(`API Error ${res.status}`);
+    if (!res.ok) throw new Error(`Erreur API ${res.status}`);
     return {};
   }
 
   if (!res.ok) {
-    throw new Error(data?.error || `API Error ${res.status}`);
+    throw new Error(data?.error || `Erreur API ${res.status}`);
   }
 
   return data;

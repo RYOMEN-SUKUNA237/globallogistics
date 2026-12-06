@@ -23,13 +23,13 @@ const router = express.Router();
 
 const ACTIVE_STATUSES = ['picked-up', 'in-transit', 'out-for-delivery'];
 const STATUS_LABELS = {
-  'pending': 'Order Confirmed',
-  'picked-up': 'Picked Up',
-  'in-transit': 'In Transit',
-  'out-for-delivery': 'Out for Delivery',
-  'delivered': 'Delivered',
-  'returned': 'Returned',
-  'paused': 'On Hold',
+  'pending': 'Commande confirmée',
+  'picked-up': 'Enlevée',
+  'in-transit': 'En transit',
+  'out-for-delivery': 'En livraison',
+  'delivered': 'Livrée',
+  'returned': 'Retournée',
+  'paused': 'En pause',
 };
 
 // ─── SCHEMA ──────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ router.use(async (req, res, next) => {
     next();
   } catch (err) {
     console.error('Shipment schema upgrade failed:', err.message);
-    res.status(500).json({ error: 'Database schema upgrade failed.' });
+    res.status(500).json({ error: 'Échec de la mise à jour du schéma de base de données.' });
   }
 });
 
@@ -117,7 +117,7 @@ function httpError(status, message) {
 function sendError(res, err, label) {
   if (err.status) return res.status(err.status).json({ error: err.message });
   console.error(`${label}:`, err);
-  return res.status(500).json({ error: 'Internal server error.' });
+  return res.status(500).json({ error: 'Erreur interne du serveur.' });
 }
 
 function actor(req) {
@@ -264,19 +264,19 @@ async function applyTimelineEvent(s, e, cur) {
 
   if (e.kind === 'roadstop') {
     await logHistory(s, { status: s.status, location: e.location, lat: e.lat, lng: e.lng, notes: e.note, at });
-    await notify('shipment_status', 'Scheduled Stop', `${s.tracking_id}: ${e.note}`, 'info');
+    await notify('shipment_status', 'Arrêt programmé', `${s.tracking_id} : ${e.note}`, 'info');
     // Customers are only emailed about long stops; a short break is not news.
     if (fresh && Number(e.waitHours) >= 2) {
       await emailParties(s, (r) => buildTrackingUpdateEmail({
         trackingId: s.tracking_id,
         status: s.status,
-        statusLabel: 'Scheduled Stop',
+        statusLabel: 'Arrêt programmé',
         location: e.location,
-        notes: `${e.note} The journey continues in about ${Math.round(Number(e.waitHours))} hour(s).`,
+        notes: `${e.note} Le trajet reprendra dans environ ${Math.round(Number(e.waitHours))} heure(s).`,
         recipientName: r.name,
-        footerNote: `You're receiving this because you are the ${r.role} of shipment ${s.tracking_id}.`,
+        footerNote: `Vous recevez cet e-mail en tant que ${r.role === 'sender' ? 'expéditeur' : 'destinataire'} de l’expédition ${s.tracking_id}.`,
       }));
-      await draftForSubscribers({ trackingId: s.tracking_id, status: s.status, statusLabel: 'Scheduled Stop', location: e.location, notes: e.note });
+      await draftForSubscribers({ trackingId: s.tracking_id, status: s.status, statusLabel: 'Arrêt programmé', location: e.location, notes: e.note });
     }
     return s;
   }
@@ -284,19 +284,19 @@ async function applyTimelineEvent(s, e, cur) {
   if (e.kind === 'log' || e.kind === 'layover') {
     await logHistory(s, { status: s.status, location: e.location, lat: e.lat, lng: e.lng, notes: e.note, at });
     if (e.kind === 'layover') {
-      await notify('shipment_status', 'Transit Layover', `${s.tracking_id}: ${e.note}`, 'info');
+      await notify('shipment_status', 'Escale de transit', `${s.tracking_id} : ${e.note}`, 'info');
       if (fresh) {
         await emailParties(s, (r) => buildTrackingUpdateEmail({
           trackingId: s.tracking_id,
           status: 'in-transit',
-          statusLabel: 'Scheduled Transit Layover',
+          statusLabel: 'Escale de transit programmée',
           location: e.location,
-          notes: 'The aircraft carrying your cargo has landed for a scheduled transit layover (refuelling and crew change). Your cargo remains secure and the flight will continue shortly.',
+          notes: 'L’appareil transportant votre cargaison s’est posé pour une escale de transit programmée (ravitaillement et relève d’équipage). Votre cargaison reste sécurisée et le vol reprendra sous peu.',
           recipientName: r.name,
-          footerNote: `You're receiving this because you are the ${r.role} of shipment ${s.tracking_id}.`,
+          footerNote: `Vous recevez cet e-mail en tant que ${r.role === 'sender' ? 'expéditeur' : 'destinataire'} de l’expédition ${s.tracking_id}.`,
         }));
       }
-      await draftForSubscribers({ trackingId: s.tracking_id, status: 'in-transit', statusLabel: 'Transit Layover', location: e.location, notes: e.note });
+      await draftForSubscribers({ trackingId: s.tracking_id, status: 'in-transit', statusLabel: 'Escale de transit', location: e.location, notes: e.note });
     }
     return s;
   }
@@ -305,7 +305,7 @@ async function applyTimelineEvent(s, e, cur) {
   if (e.status === 'in-transit') {
     if (s.status !== 'picked-up') return s;
     await pool.query(`UPDATE shipments SET status = 'in-transit' WHERE id = $1 AND status = 'picked-up'`, [s.id]);
-    await logHistory(s, { status: 'in-transit', location: s.origin, notes: 'Shipment departed the origin and is in transit.', at });
+    await logHistory(s, { status: 'in-transit', location: s.origin, notes: 'L’expédition a quitté l’origine et est en transit.', at });
     return reload(s.id);
   }
 
@@ -313,8 +313,8 @@ async function applyTimelineEvent(s, e, cur) {
     if (!['picked-up', 'in-transit'].includes(s.status)) return s;
     await pool.query(`UPDATE shipments SET status = 'out-for-delivery' WHERE id = $1`, [s.id]);
     const updated = await reload(s.id);
-    await logHistory(updated, { status: 'out-for-delivery', notes: `Out for delivery to ${s.destination}.`, at });
-    await notify('shipment_status', 'Out for Delivery', `${s.tracking_id} is out for delivery to ${s.destination}.`, 'info');
+    await logHistory(updated, { status: 'out-for-delivery', notes: `En cours de livraison vers ${s.destination}.`, at });
+    await notify('shipment_status', 'En cours de livraison', `${s.tracking_id} est en cours de livraison vers ${s.destination}.`, 'info');
     if (fresh) await emailParties(updated, (r) => buildShipmentStatusChangeEmail({ shipment: updated, newStatus: 'out-for-delivery', role: r.role, notes: null }));
     await draftForSubscribers({ trackingId: s.tracking_id, status: 'out-for-delivery', statusLabel: STATUS_LABELS['out-for-delivery'], location: null, notes: null });
     return updated;
@@ -327,12 +327,12 @@ async function applyTimelineEvent(s, e, cur) {
       [day, s.id]
     );
     const updated = await reload(s.id);
-    await logHistory(updated, { status: 'delivered', location: s.destination, lat: s.dest_lat, lng: s.dest_lng, notes: 'Shipment delivered.', at });
+    await logHistory(updated, { status: 'delivered', location: s.destination, lat: s.dest_lat, lng: s.dest_lng, notes: 'Expédition livrée.', at });
     if (s.courier_id) {
       await pool.query('UPDATE couriers SET total_deliveries = total_deliveries + 1 WHERE courier_id = $1', [s.courier_id]);
       await releaseCourier(s.courier_id, s.id);
     }
-    await notify('shipment_delivered', 'Shipment Delivered', `${s.tracking_id} was delivered to ${s.destination}.`, 'success');
+    await notify('shipment_delivered', 'Expédition livrée', `${s.tracking_id} a été livrée à ${s.destination}.`, 'success');
     if (fresh) await emailParties(updated, (r) => buildShipmentStatusChangeEmail({ shipment: updated, newStatus: 'delivered', role: r.role, notes: null }));
     await draftForSubscribers({ trackingId: s.tracking_id, status: 'delivered', statusLabel: STATUS_LABELS.delivered, location: s.destination, notes: null });
     return updated;
@@ -400,11 +400,11 @@ async function syncTimelineEvents(s) {
 // ─── PAUSE / RESUME ──────────────────────────────────────────────────
 
 async function pauseShipment(s, { category = null, reason = null, location = null, lat = null, lng = null, by }) {
-  if (s.is_paused) throw httpError(409, 'This shipment is already on hold.');
+  if (s.is_paused) throw httpError(409, 'Cette expédition est déjà en pause.');
   s = await syncTimelineEvents(s);
-  if (['delivered', 'returned'].includes(s.status)) throw httpError(400, `A ${s.status} shipment cannot be paused.`);
+  if (['delivered', 'returned'].includes(s.status)) throw httpError(400, `Une expédition « ${STATUS_LABELS[s.status] || s.status} » ne peut pas être mise en pause.`);
   if (isAirborne(s)) {
-    throw httpError(409, 'The aircraft is airborne. Divert it to an airport or wait until it lands before placing a hold.');
+    throw httpError(409, 'L’appareil est en vol. Déroutez-le vers un aéroport ou attendez son atterrissage avant de suspendre l’expédition.');
   }
 
   const nowIso = new Date().toISOString();
@@ -421,9 +421,9 @@ async function pauseShipment(s, { category = null, reason = null, location = nul
     [s.status, nowIso, category, reason, frozen, lat ?? (pos ? pos[1] : null), lng ?? (pos ? pos[0] : null), s.id]
   );
 
-  const note = category ? `Paused — ${category}${reason ? `: ${reason}` : ''}` : 'Shipment paused.';
+  const note = category ? `Mise en pause — ${category}${reason ? ` : ${reason}` : ''}` : 'Expédition mise en pause.';
   await logHistory(s, { status: 'paused', location: where, lat: lat ?? (pos ? pos[1] : null), lng: lng ?? (pos ? pos[0] : null), notes: note, by });
-  await notify('shipment_paused', 'Shipment Paused', `${s.tracking_id}: ${note}`, 'warning');
+  await notify('shipment_paused', 'Expédition mise en pause', `${s.tracking_id} : ${note}`, 'warning');
 
   const updated = await reload(s.id);
   const { rows: histRows } = await pool.query(
@@ -441,7 +441,7 @@ async function pauseShipment(s, { category = null, reason = null, location = nul
 }
 
 async function resumeShipment(s, { by, targetStatus = null }) {
-  if (!s.is_paused) throw httpError(409, 'This shipment is not on hold.');
+  if (!s.is_paused) throw httpError(409, 'Cette expédition n’est pas en pause.');
 
   const departed = !!s.departed_at;
   const pauseMs = s.paused_at ? Math.max(0, Date.now() - new Date(s.paused_at).getTime()) : 0;
@@ -463,16 +463,16 @@ async function resumeShipment(s, { by, targetStatus = null }) {
   );
 
   const note = s.pause_category === 'Transit Stop'
-    ? `Resumed from transit hold: ${s.pause_reason || 'airport'}`
-    : 'Shipment resumed.';
+    ? `Reprise après escale de transit : ${s.pause_reason || 'aéroport'}`
+    : 'Expédition reprise.';
   await logHistory(s, { status: restored, notes: note, by });
-  await notify('shipment_paused', 'Shipment Resumed', `${s.tracking_id}: ${note}`, 'info');
+  await notify('shipment_paused', 'Expédition reprise', `${s.tracking_id} : ${note}`, 'info');
 
   const updated = await reload(s.id);
   await emailParties(updated, () => buildShipmentPauseEmail({
     shipment: updated, isPaused: false, pauseCategory: null, pauseReason: null, location: null, pausedAt: null,
   }));
-  await draftForSubscribers({ trackingId: s.tracking_id, status: restored, statusLabel: 'Resumed — ' + (STATUS_LABELS[restored] || restored), location: null, notes: note });
+  await draftForSubscribers({ trackingId: s.tracking_id, status: restored, statusLabel: 'Reprise — ' + (STATUS_LABELS[restored] || restored), location: null, notes: note });
   return updated;
 }
 
@@ -544,7 +544,7 @@ router.get('/', authMiddleware, async (req, res) => {
     });
   } catch (err) {
     console.error('List shipments error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -571,7 +571,7 @@ router.get('/:id/track', async (req, res) => {
     );
 
     const shipment = rows[0];
-    if (!shipment) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!shipment) return res.status(404).json({ error: 'Expédition introuvable.' });
 
     // Only non-sensitive animal details are public (no microchip, vet or medication data).
     const pet = T.parseJson(shipment.pet_details);
@@ -612,7 +612,7 @@ router.get('/:id/track', async (req, res) => {
     res.json({ shipment, history, courier });
   } catch (err) {
     console.error('Track shipment error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -620,7 +620,7 @@ router.get('/:id/track', async (req, res) => {
 router.get('/:id', authMiddleware, async (req, res) => {
   try {
     const shipment = await findShipment(req.params.id);
-    if (!shipment) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!shipment) return res.status(404).json({ error: 'Expédition introuvable.' });
 
     for (const key of ['route_data', 'transport_modes', 'multi_modal_segments', 'multi_modal_stops', 'scheduled_transit_stops', 'pet_details']) {
       if (typeof shipment[key] === 'string') shipment[key] = T.parseJson(shipment[key]);
@@ -638,7 +638,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
     res.json({ shipment, history, courier });
   } catch (err) {
     console.error('Get shipment error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -658,18 +658,18 @@ router.post('/', authMiddleware, async (req, res) => {
     } = req.body;
 
     if (!sender_name || !receiver_name || !origin || !destination) {
-      return res.status(400).json({ error: 'sender_name, receiver_name, origin, and destination are required.' });
+      return res.status(400).json({ error: 'Les champs expéditeur, destinataire, origine et destination sont requis.' });
     }
 
     if (courier_id) {
       const { rows: cRows } = await pool.query('SELECT id FROM couriers WHERE courier_id = $1', [courier_id]);
-      if (cRows.length === 0) return res.status(400).json({ error: 'Courier not found.' });
+      if (cRows.length === 0) return res.status(400).json({ error: 'Coursier introuvable.' });
     }
 
-    if (cargo_type === 'Live Animals') {
+    if (cargo_type === 'Live Animals' || cargo_type === 'Animaux vivants') {
       const pet = T.parseJson(pet_details) || {};
-      if (!pet.species) return res.status(400).json({ error: 'Species is required for live animal shipments.' });
-      if (!pet.ownerConsent) return res.status(400).json({ error: 'Owner consent must be confirmed for live animal shipments.' });
+      if (!pet.species) return res.status(400).json({ error: 'L’espèce est requise pour le transport d’animaux vivants.' });
+      if (!pet.ownerConsent) return res.status(400).json({ error: 'Le consentement du propriétaire doit être confirmé pour le transport d’animaux vivants.' });
     }
 
     let trackingId;
@@ -691,8 +691,8 @@ router.post('/', authMiddleware, async (req, res) => {
     let estDelivery;
     if (overridden) {
       const d = new Date(estimated_delivery);
-      if (isNaN(d.getTime())) return res.status(400).json({ error: 'Invalid arrival date.' });
-      if (d.getTime() <= now.getTime()) return res.status(400).json({ error: 'The arrival date must be in the future.' });
+      if (isNaN(d.getTime())) return res.status(400).json({ error: 'Date d’arrivée invalide.' });
+      if (d.getTime() <= now.getTime()) return res.status(400).json({ error: 'La date d’arrivée doit être dans le futur.' });
       estDelivery = d.toISOString();
     } else if (Number(route_duration) > 0) {
       estDelivery = new Date(now.getTime() + Number(route_duration) * 1000).toISOString();
@@ -730,7 +730,7 @@ router.post('/', authMiddleware, async (req, res) => {
       asJson(multi_modal_segments),
       asJson(multi_modal_stops),
       asJson(scheduled_transit_stops) || '[]',
-      cargo_type === 'Live Animals' ? asJson(pet_details) : null,
+      cargo_type === 'Live Animals' || cargo_type === 'Animaux vivants' ? asJson(pet_details) : null,
       overridden,
       route_mode || null,
     ]);
@@ -742,8 +742,8 @@ router.post('/', authMiddleware, async (req, res) => {
       await pool.query(`UPDATE couriers SET status = 'on-delivery' WHERE courier_id = $1 AND status = 'active'`, [courier_id]);
     }
 
-    await logHistory(shipment, { status: initialStatus, location: origin, notes: 'Shipment created.', by: actor(req) });
-    await notify('shipment_status', 'New Shipment Created', `Shipment ${trackingId} from ${origin} to ${destination}.`, 'info', `/shipments/${trackingId}`);
+    await logHistory(shipment, { status: initialStatus, location: origin, notes: 'Expédition créée.', by: actor(req) });
+    await notify('shipment_status', 'Nouvelle expédition créée', `Expédition ${trackingId} de ${origin} vers ${destination}.`, 'info', `/shipments/${trackingId}`);
 
     await Promise.allSettled(recipients(shipment).map(async (r) => {
       const emailData = buildShipmentCreationEmail({ shipment, role: r.role });
@@ -760,7 +760,7 @@ router.post('/', authMiddleware, async (req, res) => {
     res.status(201).json({ shipment });
   } catch (err) {
     console.error('Create shipment error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -768,13 +768,13 @@ router.post('/', authMiddleware, async (req, res) => {
 router.patch('/:id/status', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
 
     const { status, location, lat, lng, notes, pause_category, pause_reason } = req.body;
     const validStatuses = ['pending', 'picked-up', 'in-transit', 'out-for-delivery', 'delivered', 'returned', 'paused'];
     if (!validStatuses.includes(status)) {
-      return res.status(400).json({ error: `Invalid status. Must be one of: ${validStatuses.join(', ')}` });
+      return res.status(400).json({ error: `Statut invalide. Valeurs autorisées : ${validStatuses.join(', ')}` });
     }
 
     // Holds go through the dedicated pause logic (reason, timing, emails).
@@ -876,8 +876,8 @@ router.patch('/:id/status', authMiddleware, async (req, res) => {
 
     await notify(
       status === 'delivered' ? 'shipment_delivered' : 'shipment_status',
-      status === 'delivered' ? 'Shipment Delivered' : 'Shipment Status Updated',
-      `${current.tracking_id} is now ${STATUS_LABELS[status] || status}.`,
+      status === 'delivered' ? 'Expédition livrée' : 'Statut d’expédition mis à jour',
+      `${current.tracking_id} est désormais « ${STATUS_LABELS[status] || status} ».`,
       status === 'delivered' ? 'success' : status === 'returned' ? 'error' : 'info'
     );
     await emailParties(updated, (r) => buildShipmentStatusChangeEmail({ shipment: updated, newStatus: status, role: r.role, notes: notes || null }));
@@ -895,14 +895,14 @@ router.patch('/:id/status', authMiddleware, async (req, res) => {
 router.patch('/:id/assign', authMiddleware, async (req, res) => {
   try {
     const shipment = await findShipment(req.params.id);
-    if (!shipment) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!shipment) return res.status(404).json({ error: 'Expédition introuvable.' });
 
     const { courier_id } = req.body;
-    if (!courier_id) return res.status(400).json({ error: 'courier_id is required.' });
+    if (!courier_id) return res.status(400).json({ error: 'courier_id est requis.' });
 
     const { rows: cRows } = await pool.query('SELECT * FROM couriers WHERE courier_id = $1', [courier_id]);
     const courier = cRows[0];
-    if (!courier) return res.status(404).json({ error: 'Courier not found.' });
+    if (!courier) return res.status(404).json({ error: 'Coursier introuvable.' });
 
     const previous = shipment.courier_id;
     if (shipment.status === 'pending') {
@@ -921,14 +921,14 @@ router.patch('/:id/assign', authMiddleware, async (req, res) => {
 
     await logHistory(shipment, {
       status: shipment.status === 'pending' ? 'picked-up' : shipment.status,
-      notes: `Assigned to courier ${courier.name} (${courier_id}).`,
+      notes: `Assignée au coursier ${courier.name} (${courier_id}).`,
       by: actor(req),
     });
 
     res.json({ shipment: enrichShipment(await reload(shipment.id)) });
   } catch (err) {
     console.error('Assign courier error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -936,7 +936,7 @@ router.patch('/:id/assign', authMiddleware, async (req, res) => {
 router.patch('/:id/pause', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
     const { pause_category, pause_reason } = req.body || {};
 
@@ -953,15 +953,15 @@ router.patch('/:id/pause', authMiddleware, async (req, res) => {
 router.patch('/:id/alter-location', authMiddleware, async (req, res) => {
   try {
     const shipment = await findShipment(req.params.id);
-    if (!shipment) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!shipment) return res.status(404).json({ error: 'Expédition introuvable.' });
 
     const { progress, location_name, lat, lng } = req.body;
     const prgNum = parseFloat(progress);
     if (progress === undefined || isNaN(prgNum) || prgNum < 0 || prgNum > 100) {
-      return res.status(400).json({ error: 'Invalid progress percentage. Must be between 0 and 100.' });
+      return res.status(400).json({ error: 'Pourcentage de progression invalide (doit être entre 0 et 100).' });
     }
     if (shipment.status === 'pending') {
-      return res.status(400).json({ error: 'Dispatch the shipment before moving it.' });
+      return res.status(400).json({ error: 'Expédiez d’abord le colis avant de le déplacer.' });
     }
     // A delivered or returned shipment can be re-opened by moving it back onto
     // its route: the delivery date is cleared and the status recomputed below
@@ -1026,11 +1026,11 @@ router.patch('/:id/alter-location', authMiddleware, async (req, res) => {
       }
     }
 
-    const actionNotes = (reopening ? `Shipment re-opened and moved to ${Math.round(prgNum)}%` : `Location altered to ${Math.round(prgNum)}%`)
-      + (location_name ? ` (${location_name})` : '') + ' by administrator.';
+    const actionNotes = (reopening ? `Expédition rouverte et déplacée à ${Math.round(prgNum)}%` : `Position modifiée à ${Math.round(prgNum)}%`)
+      + (location_name ? ` (${location_name})` : '') + ' par l’administrateur.';
     await logHistory(shipment, {
       status: reopening ? (await reload(shipment.id)).status : shipment.status,
-      location: location_name || 'En Route',
+      location: location_name || 'En route',
       lat: lat != null ? parseFloat(lat) : null,
       lng: lng != null ? parseFloat(lng) : null,
       notes: actionNotes,
@@ -1041,7 +1041,7 @@ router.patch('/:id/alter-location', authMiddleware, async (req, res) => {
     res.json({ shipment: enrichShipment(updated) });
   } catch (err) {
     console.error('Alter location error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -1049,7 +1049,7 @@ router.patch('/:id/alter-location', authMiddleware, async (req, res) => {
 router.put('/:id', authMiddleware, async (req, res) => {
   try {
     const shipment = await findShipment(req.params.id);
-    if (!shipment) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!shipment) return res.status(404).json({ error: 'Expédition introuvable.' });
 
     const required = ['sender_name', 'receiver_name', 'origin', 'destination'];
     const optional = ['sender_email', 'sender_phone', 'receiver_email', 'receiver_phone', 'weight', 'dimensions',
@@ -1059,7 +1059,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     for (const key of required) {
       if (req.body[key] === undefined) continue;
       const v = String(req.body[key]).trim();
-      if (!v) return res.status(400).json({ error: `${key.replace('_', ' ')} cannot be empty.` });
+      if (!v) return res.status(400).json({ error: `Le champ ${key} ne peut pas être vide.` });
       updates[key] = v;
     }
     for (const key of optional) {
@@ -1074,9 +1074,9 @@ router.put('/:id', authMiddleware, async (req, res) => {
     let etaChanged = false;
     if (req.body.estimated_delivery !== undefined && req.body.estimated_delivery !== '') {
       const d = new Date(req.body.estimated_delivery);
-      if (isNaN(d.getTime())) return res.status(400).json({ error: 'Invalid arrival date.' });
+      if (isNaN(d.getTime())) return res.status(400).json({ error: 'Date d’arrivée invalide.' });
       if (shipment.departed_at && d.getTime() <= new Date(shipment.departed_at).getTime() + (parseInt(shipment.total_paused_ms) || 0)) {
-        return res.status(400).json({ error: 'The arrival date must be after the departure time.' });
+        return res.status(400).json({ error: 'La date d’arrivée doit être postérieure à l’heure de départ.' });
       }
       const current = String(shipment.estimated_delivery || '');
       if (new Date(current).getTime() !== d.getTime()) {
@@ -1097,7 +1097,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
       await markMilestonesSilently(updated);
       await logHistory(updated, {
         status: updated.status,
-        notes: `Estimated arrival updated to ${new Date(updates.estimated_delivery).toUTCString()}.`,
+        notes: `Arrivée estimée mise à jour au ${new Date(updates.estimated_delivery).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC.`,
         by: actor(req),
       });
       updated = await reload(shipment.id);
@@ -1105,7 +1105,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     res.json({ shipment: enrichShipment(updated) });
   } catch (err) {
     console.error('Update shipment error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -1113,15 +1113,15 @@ router.put('/:id', authMiddleware, async (req, res) => {
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const shipment = await findShipment(req.params.id);
-    if (!shipment) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!shipment) return res.status(404).json({ error: 'Expédition introuvable.' });
 
     await pool.query('DELETE FROM tracking_history WHERE shipment_id = $1', [shipment.id]);
     await pool.query('DELETE FROM shipments WHERE id = $1', [shipment.id]);
     await releaseCourier(shipment.courier_id, shipment.id);
-    res.json({ message: 'Shipment deleted successfully.' });
+    res.json({ message: 'Expédition supprimée avec succès.' });
   } catch (err) {
     console.error('Delete shipment error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -1188,9 +1188,9 @@ function planningContext(s) {
 }
 
 async function applyAirReroute(s, stopsList, { divertTo = null } = {}) {
-  if (['delivered', 'returned'].includes(s.status)) throw httpError(400, `This shipment is already ${s.status}.`);
+  if (['delivered', 'returned'].includes(s.status)) throw httpError(400, `Cette expédition est déjà « ${STATUS_LABELS[s.status] || s.status} ».`);
   const plan = T.planFromShipment(s);
-  if (!plan.segments.some((seg) => seg.mode === 'air')) throw httpError(400, 'Transit stops are only available for air freight shipments.');
+  if (!plan.segments.some((seg) => seg.mode === 'air')) throw httpError(400, 'Les escales de transit sont uniquement disponibles pour le fret aérien.');
 
   // Before pickup the plan is laid out from the start (nothing has happened yet).
   const clock = T.shipmentClock(s);
@@ -1244,7 +1244,7 @@ async function applyAirReroute(s, stopsList, { divertTo = null } = {}) {
     eta,
     departed,
     progress,
-    result.stops.some((st) => st.role === 'transit') ? 'Air Freight (with transit)' : 'Air Freight',
+    result.stops.some((st) => st.role === 'transit') ? 'Fret aérien (avec escale)' : 'Fret aérien',
     s.id,
   ]);
   return reload(s.id);
@@ -1254,16 +1254,16 @@ async function applyAirReroute(s, stopsList, { divertTo = null } = {}) {
 router.post('/:id/transit-stop', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
 
     const { airport_name, lat, lng, reason } = req.body;
     if (!airport_name || lat === undefined || lng === undefined || isNaN(parseFloat(lat)) || isNaN(parseFloat(lng))) {
-      return res.status(400).json({ error: 'airport_name, lat, and lng are required.' });
+      return res.status(400).json({ error: 'airport_name, lat et lng sont requis.' });
     }
     const list = scheduledStops(s);
     if (list.some((v) => T.haversineKm([Number(v.lng), Number(v.lat)], [parseFloat(lng), parseFloat(lat)]) < 5)) {
-      return res.status(409).json({ error: `${airport_name} is already a scheduled stop.` });
+      return res.status(409).json({ error: `${airport_name} est déjà programmé comme escale.` });
     }
     list.push({ name: airport_name, lat: parseFloat(lat), lng: parseFloat(lng), added_at: new Date().toISOString() });
 
@@ -1271,7 +1271,7 @@ router.post('/:id/transit-stop', authMiddleware, async (req, res) => {
     await markMilestonesSilently(updated);
     await logHistory(updated, {
       status: updated.status,
-      notes: `Added scheduled transit stop at ${airport_name}` + (reason ? `: ${reason}` : ''),
+      notes: `Escale de transit programmée ajoutée à ${airport_name}` + (reason ? ` : ${reason}` : ''),
       by: actor(req),
     });
     res.json({ shipment: enrichShipment(await reload(s.id)) });
@@ -1284,13 +1284,13 @@ router.post('/:id/transit-stop', authMiddleware, async (req, res) => {
 router.delete('/:id/transit-stop/:index', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
 
     const idx = parseInt(req.params.index);
     const list = scheduledStops(s);
     if (isNaN(idx) || idx < 0 || idx >= list.length) {
-      return res.status(400).json({ error: 'Invalid stop index.' });
+      return res.status(400).json({ error: 'Index d’escale invalide.' });
     }
     const removed = list[idx];
 
@@ -1303,14 +1303,14 @@ router.delete('/:id/transit-stop/:index', authMiddleware, async (req, res) => {
         return st.role === 'transit' && T.haversineKm(st.coords, [Number(removed.lng), Number(removed.lat)]) < 5;
       });
       if (phase && cur.clock.elapsedHours >= phase.startHours) {
-        return res.status(409).json({ error: `The aircraft has already reached ${removed.name}; this stop can no longer be removed.` });
+        return res.status(409).json({ error: `L’appareil a déjà atteint ${removed.name} ; cette escale ne peut plus être supprimée.` });
       }
     }
 
     list.splice(idx, 1);
     const updated = await applyAirReroute(s, list);
     await markMilestonesSilently(updated);
-    await logHistory(updated, { status: updated.status, notes: `Removed scheduled transit stop at ${removed.name}`, by: actor(req) });
+    await logHistory(updated, { status: updated.status, notes: `Escale de transit à ${removed.name} supprimée`, by: actor(req) });
     res.json({ shipment: enrichShipment(await reload(s.id)) });
   } catch (err) {
     sendError(res, err, 'Delete transit stop error');
@@ -1326,32 +1326,32 @@ router.delete('/:id/transit-stop/:index', authMiddleware, async (req, res) => {
 router.post('/:id/road-stop', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
     if (['delivered', 'returned'].includes(s.status)) {
-      return res.status(400).json({ error: `This shipment is already ${s.status}.` });
+      return res.status(400).json({ error: `Cette expédition est déjà « ${STATUS_LABELS[s.status] || s.status} ».` });
     }
 
     const { lat, lng, in_minutes, duration_minutes, kind, name, note } = req.body || {};
     const waitHours = Number(duration_minutes) > 0 ? Number(duration_minutes) / 60 : 0.5;
     if (Number(duration_minutes) && (Number(duration_minutes) < 1 || Number(duration_minutes) > 72 * 60)) {
-      return res.status(400).json({ error: 'The stop must last between 1 minute and 72 hours.' });
+      return res.status(400).json({ error: 'La durée de l’arrêt doit être comprise entre 1 minute et 72 heures.' });
     }
 
     let target;
     if (in_minutes !== undefined && in_minutes !== null && in_minutes !== '') {
       const minutes = Number(in_minutes);
-      if (!isFinite(minutes) || minutes <= 0) return res.status(400).json({ error: 'Enter how many minutes from now the stop should happen.' });
+      if (!isFinite(minutes) || minutes <= 0) return res.status(400).json({ error: 'Indiquez dans combien de minutes l’arrêt doit avoir lieu.' });
       target = { atHours: minutes / 60 };
     } else if (isFinite(Number(lat)) && isFinite(Number(lng))) {
       target = { coords: [Number(lng), Number(lat)] };
     } else {
-      return res.status(400).json({ error: 'Give a place (lat/lng) or a time (in_minutes) for the stop.' });
+      return res.status(400).json({ error: 'Indiquez un lieu (lat/lng) ou un délai (in_minutes) pour l’arrêt.' });
     }
 
     const { plan, clock, timeline, elapsed } = planningContext(s);
     if (!plan.segments.some((seg) => seg.mode === 'road')) {
-      return res.status(400).json({ error: 'This shipment has no road legs.' });
+      return res.status(400).json({ error: 'Cette expédition ne comporte aucun tronçon routier.' });
     }
     const result = addRoadStop(plan, timeline, elapsed, target, { waitHours, kind, name, note });
     const updated = await saveRoutePlan(s, result, { clock });
@@ -1361,7 +1361,7 @@ router.post('/:id/road-stop', authMiddleware, async (req, res) => {
       location: result.stop.name,
       lat: result.stop.coords[1],
       lng: T.wrapLng(result.stop.coords[0]),
-      notes: `Scheduled ${result.stop.label.toLowerCase()} at ${result.stop.name} (${Math.round(result.stop.waitHours * 60)} min).`,
+      notes: `${result.stop.label} programmé(e) à ${result.stop.name} (${Math.round(result.stop.waitHours * 60)} min).`,
       by: actor(req),
     });
     res.json({ shipment: enrichShipment(await reload(s.id)), stop: result.stop });
@@ -1374,21 +1374,21 @@ router.post('/:id/road-stop', authMiddleware, async (req, res) => {
 router.delete('/:id/road-stop/:stopId', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
 
     const { plan, clock, timeline, elapsed } = planningContext(s);
     const target = plan.stops.find((st) => st.role === 'scheduled_road' && st.id === req.params.stopId);
-    if (!target) return res.status(404).json({ error: 'Scheduled stop not found.' });
+    if (!target) return res.status(404).json({ error: 'Arrêt programmé introuvable.' });
     const phase = timeline.phases.find((p) => p.type === 'stop' && plan.stops[p.index] === target);
     if (phase && elapsed >= phase.startHours) {
-      return res.status(409).json({ error: `The shipment has already reached ${target.name}; this stop can no longer be removed.` });
+      return res.status(409).json({ error: `L’expédition a déjà atteint ${target.name} ; cet arrêt ne peut plus être supprimé.` });
     }
 
     const result = removeRoadStop(plan, req.params.stopId);
     const updated = await saveRoutePlan(s, result, { clock });
     await markMilestonesSilently(updated);
-    await logHistory(updated, { status: updated.status, notes: `Removed scheduled stop at ${result.stop.name}.`, by: actor(req) });
+    await logHistory(updated, { status: updated.status, notes: `Arrêt programmé à ${result.stop.name} supprimé.`, by: actor(req) });
     res.json({ shipment: enrichShipment(await reload(s.id)) });
   } catch (err) {
     sendError(res, err, 'Remove road stop error');
@@ -1399,14 +1399,14 @@ router.delete('/:id/road-stop/:stopId', authMiddleware, async (req, res) => {
 router.post('/:id/divert', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
     const { airport_name, lat, lng, reason } = req.body;
     if (!airport_name || isNaN(parseFloat(lat)) || isNaN(parseFloat(lng))) {
-      return res.status(400).json({ error: 'airport_name, lat, and lng are required.' });
+      return res.status(400).json({ error: 'airport_name, lat et lng sont requis.' });
     }
     if (!isAirborne(s)) {
-      return res.status(409).json({ error: 'Diversions are only possible while the aircraft is in flight.' });
+      return res.status(409).json({ error: 'Les déroutements ne sont possibles que lorsque l’appareil est en vol.' });
     }
 
     const target = { name: airport_name, lat: parseFloat(lat), lng: parseFloat(lng) };
@@ -1415,9 +1415,9 @@ router.post('/:id/divert', authMiddleware, async (req, res) => {
 
     const updated = await applyAirReroute(s, list, { divertTo: target });
     await markMilestonesSilently(updated);
-    const note = `Flight diverted to ${airport_name}` + (reason ? `: ${reason}` : '');
+    const note = `Vol dérouté vers ${airport_name}` + (reason ? ` : ${reason}` : '');
     await logHistory(updated, { status: updated.status, notes: note, by: actor(req) });
-    await notify('shipment_status', 'Flight Diverted', `${s.tracking_id}: ${note}`, 'warning');
+    await notify('shipment_status', 'Vol dérouté', `${s.tracking_id} : ${note}`, 'warning');
     res.json({ shipment: enrichShipment(await reload(s.id)) });
   } catch (err) {
     sendError(res, err, 'Divert flight error');
@@ -1428,11 +1428,11 @@ router.post('/:id/divert', authMiddleware, async (req, res) => {
 router.post('/:id/transit-land', authMiddleware, async (req, res) => {
   try {
     let s = await findShipment(req.params.id);
-    if (!s) return res.status(404).json({ error: 'Shipment not found.' });
+    if (!s) return res.status(404).json({ error: 'Expédition introuvable.' });
     s = await syncTimelineEvents(s);
-    if (s.is_paused) return res.status(409).json({ error: 'This shipment is already on hold.' });
+    if (s.is_paused) return res.status(409).json({ error: 'Cette expédition est déjà en pause.' });
     if (!ACTIVE_STATUSES.includes(s.status)) {
-      return res.status(400).json({ error: 'Only shipments that are on their way can be held at an airport.' });
+      return res.status(400).json({ error: 'Seules les expéditions en cours d’acheminement peuvent être retenues dans un aéroport.' });
     }
 
     const cur = currentState(s);
@@ -1440,13 +1440,13 @@ router.post('/:id/transit-land', authMiddleware, async (req, res) => {
     if (!st || st.kind !== 'stop' || !['airport', 'transit_airport'].includes(st.stop?.type)) {
       return res.status(409).json({
         error: st && st.kind === 'move' && st.mode === 'air'
-          ? 'The aircraft is still in flight. Divert it to an airport first.'
-          : 'The shipment is not at an airport right now.',
+          ? 'L’appareil est encore en vol. Déroutez-le d’abord vers un aéroport.'
+          : 'L’expédition ne se trouve pas actuellement dans un aéroport.',
       });
     }
 
     const airport = st.name;
-    const reason = (req.body && req.body.reason) || `Held at ${airport}`;
+    const reason = (req.body && req.body.reason) || `Retenue à ${airport}`;
     const updated = await pauseShipment(s, {
       category: 'Transit Stop',
       reason,

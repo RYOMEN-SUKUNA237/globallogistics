@@ -1,6 +1,6 @@
 -- ============================================================
--- NEXT TRACE LOGISTICS — COMPLETE SUPABASE POSTGRESQL SCHEMA
--- Run this in the Supabase SQL Editor for project fdtchmevoksettmzbkwx
+-- GLOBAL EXPRESS LOGISTICS — SCHÉMA COMPLET POSTGRESQL SUPABASE
+-- Exécutez ce script dans l'éditeur SQL de votre nouveau projet Supabase
 -- ============================================================
 
 -- ─── EXTENSIONS ────────────────────────────────────────────

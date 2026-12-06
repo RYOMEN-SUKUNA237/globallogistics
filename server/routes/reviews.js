@@ -33,16 +33,16 @@ router.post('/', async (req, res) => {
     const { name, email, role, text, rating } = req.body;
 
     if (!name || !email || !text) {
-      return res.status(400).json({ error: 'Name, email, and review text are required.' });
+      return res.status(400).json({ error: 'Le nom, l’e-mail et le texte de l’avis sont requis.' });
     }
 
     if (text.length < 20) {
-      return res.status(400).json({ error: 'Review must be at least 20 characters.' });
+      return res.status(400).json({ error: 'L’avis doit contenir au moins 20 caractères.' });
     }
 
     const emailRegex = /\S+@\S+\.\S+/;
     if (!emailRegex.test(email)) {
-      return res.status(400).json({ error: 'Please provide a valid email address.' });
+      return res.status(400).json({ error: 'Veuillez fournir une adresse e-mail valide.' });
     }
 
     const ratingVal = Math.min(5, Math.max(1, parseInt(rating) || 5));
@@ -52,16 +52,16 @@ router.post('/', async (req, res) => {
       `INSERT INTO reviews (name, email, role, avatar, text, rating, status)
        VALUES ($1, $2, $3, $4, $5, $6, 'pending')
        RETURNING id, name, created_at`,
-      [name, email, role || 'Verified Customer', avatar, text, ratingVal]
+      [name, email, role || 'Client vérifié', avatar, text, ratingVal]
     );
 
     res.status(201).json({
-      message: 'Thank you! Your review has been submitted and is pending admin approval.',
+      message: 'Merci ! Votre avis a bien été envoyé et est en attente de validation.',
       review: result.rows[0],
     });
   } catch (err) {
     console.error('Review submit error:', err.message);
-    res.status(500).json({ error: 'Failed to submit review.' });
+    res.status(500).json({ error: 'Impossible d’envoyer l’avis.' });
   }
 });
 
@@ -76,7 +76,7 @@ router.get('/approved', async (req, res) => {
     res.json({ reviews: result.rows });
   } catch (err) {
     console.error('Fetch approved reviews error:', err.message);
-    res.status(500).json({ error: 'Failed to fetch reviews.' });
+    res.status(500).json({ error: 'Impossible de charger les avis.' });
   }
 });
 
@@ -122,7 +122,7 @@ router.get('/admin', authMiddleware, async (req, res) => {
     });
   } catch (err) {
     console.error('Admin reviews list error:', err.message);
-    res.status(500).json({ error: 'Failed to fetch reviews.' });
+    res.status(500).json({ error: 'Impossible de charger les avis.' });
   }
 });
 
@@ -134,11 +134,11 @@ router.patch('/admin/:id/approve', authMiddleware, async (req, res) => {
       `UPDATE reviews SET status = 'approved', approved_at = NOW() WHERE id = $1 RETURNING *`,
       [id]
     );
-    if (!result.rows.length) return res.status(404).json({ error: 'Review not found.' });
-    res.json({ message: 'Review approved and published.', review: result.rows[0] });
+    if (!result.rows.length) return res.status(404).json({ error: 'Avis introuvable.' });
+    res.json({ message: 'Avis approuvé et publié.', review: result.rows[0] });
   } catch (err) {
     console.error('Approve review error:', err.message);
-    res.status(500).json({ error: 'Failed to approve review.' });
+    res.status(500).json({ error: 'Impossible d’approuver l’avis.' });
   }
 });
 
@@ -151,11 +151,11 @@ router.patch('/admin/:id/reject', authMiddleware, async (req, res) => {
       `UPDATE reviews SET status = 'rejected', admin_notes = $2 WHERE id = $1 RETURNING *`,
       [id, admin_notes || null]
     );
-    if (!result.rows.length) return res.status(404).json({ error: 'Review not found.' });
-    res.json({ message: 'Review rejected.', review: result.rows[0] });
+    if (!result.rows.length) return res.status(404).json({ error: 'Avis introuvable.' });
+    res.json({ message: 'Avis refusé.', review: result.rows[0] });
   } catch (err) {
     console.error('Reject review error:', err.message);
-    res.status(500).json({ error: 'Failed to reject review.' });
+    res.status(500).json({ error: 'Impossible de refuser l’avis.' });
   }
 });
 
@@ -164,11 +164,11 @@ router.delete('/admin/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
     const result = await pool.query('DELETE FROM reviews WHERE id = $1 RETURNING id', [id]);
-    if (!result.rows.length) return res.status(404).json({ error: 'Review not found.' });
-    res.json({ message: 'Review deleted permanently.' });
+    if (!result.rows.length) return res.status(404).json({ error: 'Avis introuvable.' });
+    res.json({ message: 'Avis supprimé définitivement.' });
   } catch (err) {
     console.error('Delete review error:', err.message);
-    res.status(500).json({ error: 'Failed to delete review.' });
+    res.status(500).json({ error: 'Impossible de supprimer l’avis.' });
   }
 });
 

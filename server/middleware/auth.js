@@ -44,18 +44,18 @@ function isAllowedAdmin(user) {
 }
 
 function forbidden(res) {
-  return res.status(403).json({ error: 'This account is not authorised to use the admin dashboard.' });
+  return res.status(403).json({ error: 'Ce compte n’est pas autorisé à utiliser le tableau de bord administrateur.' });
 }
 
 async function authMiddleware(req, res, next) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Access denied. No token provided.' });
+    return res.status(401).json({ error: 'Accès refusé. Aucun jeton fourni.' });
   }
 
   const token = header.split(' ')[1];
   if (!token) {
-    return res.status(401).json({ error: 'Access denied. Token is empty.' });
+    return res.status(401).json({ error: 'Accès refusé. Jeton vide.' });
   }
 
   // ── 1. Try Supabase token verification ──────────────────────────────
@@ -111,11 +111,11 @@ async function authMiddleware(req, res, next) {
     // Give a specific message depending on the error
     if (jwtErr.name === 'TokenExpiredError') {
       return res.status(401).json({
-        error: 'Session expired. Please log in again.',
+        error: 'Session expirée. Veuillez vous reconnecter.',
         expired: true,
       });
     }
-    return res.status(401).json({ error: 'Invalid or expired token. Please log in again.' });
+    return res.status(401).json({ error: 'Jeton invalide ou expiré. Veuillez vous reconnecter.' });
   }
 }
 

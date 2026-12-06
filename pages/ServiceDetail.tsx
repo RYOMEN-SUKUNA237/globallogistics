@@ -40,15 +40,6 @@ const iconMap: Record<string, React.ReactNode> = {
   PawPrint: <PawPrint className="w-6 h-6" />,
 };
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.1, duration: 0.5, ease: 'easeOut' },
-  }),
-};
-
 /* ─── HERO SECTION ──────────────────────────────────────────────── */
 const HeroSection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
   const navigate = useNavigate();
@@ -71,11 +62,11 @@ const HeroSection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
             className="flex items-center gap-2 text-blue-300 hover:text-white transition-colors mb-6 text-sm font-medium group"
           >
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-            Back to Home
+            Retour à l'accueil
           </button>
 
           <div className="inline-block px-4 py-1.5 bg-blue-500/20 text-blue-300 text-xs font-semibold tracking-wider uppercase rounded-full border border-blue-500/30 mb-4">
-            Our Services
+            Nos services
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight mb-4">
             {service.title}
@@ -90,14 +81,14 @@ const HeroSection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
               onClick={(e) => { e.preventDefault(); document.getElementById('contact-cta')?.scrollIntoView({ behavior: 'smooth' }); }}
               className="px-8 py-3.5 bg-blue-600 text-white font-medium hover:bg-blue-500 transition-all shadow-lg hover:shadow-blue-600/25 rounded-sm flex items-center gap-2"
             >
-              Get a Quote <ArrowRight size={16} />
+              Demander un devis <ArrowRight size={16} />
             </a>
             <a
               href="#overview"
               onClick={(e) => { e.preventDefault(); document.getElementById('overview')?.scrollIntoView({ behavior: 'smooth' }); }}
               className="px-8 py-3.5 border-2 border-white/30 text-white font-medium hover:bg-white/10 transition-all rounded-sm"
             >
-              Learn More
+              En savoir plus
             </a>
           </div>
         </Reveal>
@@ -140,7 +131,7 @@ const OverviewSection: React.FC<{ service: ServiceDetailType }> = ({ service }) 
         <Reveal direction="right" delay={0.2}>
           <div className="space-y-5">
             <div className="inline-block px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold tracking-wider uppercase rounded-full">
-              Overview
+              Présentation
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold text-[#0a192f] leading-tight">
               {service.overviewTitle}
@@ -162,7 +153,7 @@ const BenefitsSection: React.FC<{ service: ServiceDetailType }> = ({ service }) 
       <Reveal direction="bottom">
         <div className="text-center mb-12 sm:mb-16 max-w-3xl mx-auto">
           <div className="inline-block px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold tracking-wider uppercase rounded-full mb-4">
-            Key Advantages
+            Avantages clés
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#0a192f] mb-4">{service.whyChooseTitle}</h2>
           <p className="text-gray-600">{service.whyChooseIntro}</p>
@@ -197,7 +188,7 @@ const ServiceTypesSection: React.FC<{ service: ServiceDetailType }> = ({ service
       <Reveal direction="bottom">
         <div className="text-center mb-12 sm:mb-16 max-w-3xl mx-auto">
           <div className="inline-block px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold tracking-wider uppercase rounded-full mb-4">
-            What We Offer
+            Nos solutions
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#0a192f] mb-4">{service.serviceTypesTitle}</h2>
           <p className="text-gray-600">{service.serviceTypesIntro}</p>
@@ -241,7 +232,7 @@ const ProcessSection: React.FC<{ service: ServiceDetailType }> = ({ service }) =
       <Reveal direction="bottom">
         <div className="text-center mb-12 sm:mb-16 max-w-3xl mx-auto">
           <div className="inline-block px-3 py-1 bg-blue-500/20 text-blue-300 text-xs font-semibold tracking-wider uppercase rounded-full border border-blue-500/30 mb-4">
-            Our Process
+            Notre processus
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">{service.processTitle}</h2>
           <p className="text-gray-400">{service.processIntro}</p>
@@ -278,9 +269,9 @@ const GallerySection: React.FC<{ service: ServiceDetailType }> = ({ service }) =
       <Reveal direction="bottom">
         <div className="text-center mb-12 max-w-3xl mx-auto">
           <div className="inline-block px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold tracking-wider uppercase rounded-full mb-4">
-            In Action
+            En action
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold text-[#0a192f] mb-4">{service.title} Operations</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold text-[#0a192f] mb-4">Opérations — {service.title}</h2>
         </div>
       </Reveal>
 
@@ -316,7 +307,7 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.full_name.trim() || !form.email.trim()) {
-      setError('Please fill in your name and email.');
+      setError('Veuillez renseigner votre nom et votre e-mail.');
       return;
     }
     try {
@@ -333,7 +324,7 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
       if (res.error) throw new Error(res.error);
       setSubmitted(true);
     } catch (err: any) {
-      setError(err.message || 'Something went wrong. Please try again.');
+      setError(err.message || 'Une erreur est survenue. Veuillez réessayer.');
     } finally {
       setSubmitting(false);
     }
@@ -346,7 +337,7 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
           <Reveal direction="left" delay={0.1}>
             <div className="space-y-6">
               <div className="inline-block px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold tracking-wider uppercase rounded-full">
-                Get Started
+                Démarrer
               </div>
               <h2 className="text-3xl sm:text-4xl font-bold text-[#0a192f] leading-tight">
                 {service.ctaTitle}
@@ -361,7 +352,7 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                     <Phone className="w-5 h-5 text-blue-600" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-[#0a192f] text-sm">Call Us</h4>
+                    <h4 className="font-semibold text-[#0a192f] text-sm">Appelez-nous</h4>
                     <p className="text-sm text-gray-500">+1 (412) 227-3484</p>
                   </div>
                 </div>
@@ -370,8 +361,8 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                     <Mail className="w-5 h-5 text-blue-600" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-[#0a192f] text-sm">Email Us</h4>
-                    <p className="text-sm text-gray-500">support@nexttracelogistics.com</p>
+                    <h4 className="font-semibold text-[#0a192f] text-sm">Écrivez-nous</h4>
+                    <p className="text-sm text-gray-500">support@globalexpresslogistics.com</p>
                   </div>
                 </div>
               </div>
@@ -381,7 +372,7 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                   onClick={() => navigate('/')}
                   className="px-6 py-3 border-2 border-gray-200 text-gray-700 font-medium hover:bg-gray-50 transition-all rounded-sm flex items-center gap-2"
                 >
-                  <ArrowLeft size={16} /> Back to Home
+                  <ArrowLeft size={16} /> Retour à l'accueil
                 </button>
               </div>
             </div>
@@ -398,27 +389,27 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                   <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto">
                     <CheckCircle className="w-8 h-8 text-green-400" />
                   </div>
-                  <h3 className="text-xl font-bold text-white">Quote Request Submitted!</h3>
+                  <h3 className="text-xl font-bold text-white">Demande de devis envoyée !</h3>
                   <p className="text-gray-400 text-sm leading-relaxed">
-                    Thank you for your interest in our {service.title} services. Our team will review your request and get back to you within 2 business hours.
+                    Merci pour votre intérêt pour nos services « {service.title} ». Notre équipe examinera votre demande et vous répondra sous 2 heures ouvrées.
                   </p>
                   <button
                     onClick={() => { setSubmitted(false); setForm({ full_name: '', company: '', email: '', phone: '', details: '' }); }}
                     className="mt-4 px-6 py-2.5 text-sm font-medium text-blue-300 hover:text-white border border-blue-500/30 hover:border-blue-400 rounded-sm transition-all"
                   >
-                    Submit Another Request
+                    Envoyer une autre demande
                   </button>
                 </motion.div>
               ) : (
                 <>
-                  <h3 className="text-xl font-bold text-white mb-6">Request a Free {service.title} Quote</h3>
+                  <h3 className="text-xl font-bold text-white mb-6">Devis gratuit — {service.title}</h3>
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Full Name *</label>
+                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Nom complet *</label>
                         <input
                           type="text"
-                          placeholder="John Smith"
+                          placeholder="Jean Dupont"
                           value={form.full_name}
                           onChange={(e) => setForm(f => ({ ...f, full_name: e.target.value }))}
                           required
@@ -426,10 +417,10 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Company</label>
+                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Entreprise</label>
                         <input
                           type="text"
-                          placeholder="Your Company"
+                          placeholder="Votre entreprise"
                           value={form.company}
                           onChange={(e) => setForm(f => ({ ...f, company: e.target.value }))}
                           className="w-full px-4 py-3 bg-[#112240] border border-gray-700 rounded-sm text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
@@ -438,10 +429,10 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Email *</label>
+                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">E-mail *</label>
                         <input
                           type="email"
-                          placeholder="john@company.com"
+                          placeholder="jean@entreprise.com"
                           value={form.email}
                           onChange={(e) => setForm(f => ({ ...f, email: e.target.value }))}
                           required
@@ -449,10 +440,10 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Phone</label>
+                        <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Téléphone</label>
                         <input
                           type="tel"
-                          placeholder="+1 (555) 000-0000"
+                          placeholder="+33 1 23 45 67 89"
                           value={form.phone}
                           onChange={(e) => setForm(f => ({ ...f, phone: e.target.value }))}
                           className="w-full px-4 py-3 bg-[#112240] border border-gray-700 rounded-sm text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
@@ -460,10 +451,10 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Shipment Details</label>
+                      <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Détails de l'expédition</label>
                       <textarea
                         rows={4}
-                        placeholder={`Tell us about your ${service.title.toLowerCase()} requirements...`}
+                        placeholder={`Précisez vos besoins en ${service.title.toLowerCase()}...`}
                         value={form.details}
                         onChange={(e) => setForm(f => ({ ...f, details: e.target.value }))}
                         className="w-full px-4 py-3 bg-[#112240] border border-gray-700 rounded-sm text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none"
@@ -478,9 +469,9 @@ const CTASection: React.FC<{ service: ServiceDetailType }> = ({ service }) => {
                       className="w-full px-6 py-3.5 bg-blue-600 text-white font-medium hover:bg-blue-500 transition-all rounded-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {submitting ? (
-                        <><Loader2 className="w-4 h-4 animate-spin" /> Submitting...</>
+                        <><Loader2 className="w-4 h-4 animate-spin" /> Envoi en cours...</>
                       ) : (
-                        <><Send className="w-4 h-4" /> Submit Request</>
+                        <><Send className="w-4 h-4" /> Envoyer la demande</>
                       )}
                     </button>
                   </form>
@@ -504,9 +495,9 @@ const OtherServicesSection: React.FC<{ currentSlug: string }> = ({ currentSlug }
         <Reveal direction="bottom">
           <div className="text-center mb-10 max-w-3xl mx-auto">
             <div className="inline-block px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold tracking-wider uppercase rounded-full mb-4">
-              Explore More
+              Découvrir aussi
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0a192f]">Other Services You May Need</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0a192f]">Autres services susceptibles de vous intéresser</h2>
           </div>
         </Reveal>
 
@@ -559,13 +550,13 @@ const ServiceDetailPage: React.FC = () => {
     return (
       <Layout>
         <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
-          <h1 className="text-4xl font-bold text-[#0a192f] mb-4">Service Not Found</h1>
-          <p className="text-gray-500 mb-8">The service you're looking for doesn't exist.</p>
+          <h1 className="text-4xl font-bold text-[#0a192f] mb-4">Service introuvable</h1>
+          <p className="text-gray-500 mb-8">Le service que vous recherchez n'existe pas.</p>
           <button
             onClick={() => navigate('/')}
             className="px-6 py-3 bg-[#0a192f] text-white font-medium hover:bg-[#112d57] transition-all rounded-sm flex items-center gap-2"
           >
-            <ArrowLeft size={16} /> Back to Home
+            <ArrowLeft size={16} /> Retour à l'accueil
           </button>
         </div>
       </Layout>

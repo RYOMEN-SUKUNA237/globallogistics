@@ -29,10 +29,10 @@ router.post('/plans', authMiddleware, async (req, res) => {
     const valid = (p) => p && typeof p.name === 'string' && isFinite(p.lat) && isFinite(p.lng)
       && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
     if (!valid(origin) || !valid(destination)) {
-      return res.status(400).json({ error: 'origin and destination must include name, lat and lng.' });
+      return res.status(400).json({ error: 'L’origine et la destination doivent inclure le nom, la latitude et la longitude.' });
     }
     if (!Array.isArray(vias) || vias.length > 6 || !vias.every(valid)) {
-      return res.status(400).json({ error: 'vias must be a list of up to 6 airports with name, lat and lng.' });
+      return res.status(400).json({ error: 'La liste des escales doit contenir au plus 6 aéroports avec nom, latitude et longitude.' });
     }
     const token = process.env.MAPBOX_TOKEN || (typeof mapboxToken === 'string' && mapboxToken.startsWith('pk.') ? mapboxToken : null);
     const result = await buildPlans(
@@ -43,7 +43,7 @@ router.post('/plans', authMiddleware, async (req, res) => {
     res.json({ ...result, roadNetwork: !!token });
   } catch (err) {
     console.error('[routing] plans error:', err);
-    res.status(500).json({ error: 'Route planning failed.' });
+    res.status(500).json({ error: 'Échec de la planification de l’itinéraire.' });
   }
 });
 
@@ -159,7 +159,7 @@ router.get('/nearest-hub', (req, res) => {
   const parsedLimit = Math.min(parseInt(limit) || 1, 10);
 
   if (isNaN(parsedLat) || isNaN(parsedLng)) {
-    return res.status(400).json({ error: 'lat and lng are required numeric parameters.' });
+    return res.status(400).json({ error: 'Les paramètres numériques lat et lng sont requis.' });
   }
 
   if (type === 'airport') {
@@ -171,7 +171,7 @@ router.get('/nearest-hub', (req, res) => {
     return res.json({ type: 'seaport', results });
   }
 
-  return res.status(400).json({ error: 'type must be "airport" or "seaport".' });
+  return res.status(400).json({ error: 'Le type doit être "airport" ou "seaport".' });
 });
 
 // ─── GET /api/routing/stats ───────────────────────────────────────────────────
@@ -195,11 +195,11 @@ router.post('/plan', async (req, res) => {
     const dLng = parseFloat(destLng);
 
     if (isNaN(oLat) || isNaN(oLng) || isNaN(dLat) || isNaN(dLng)) {
-      return res.status(400).json({ error: 'originLat, originLng, destLat, destLng are required.' });
+      return res.status(400).json({ error: 'originLat, originLng, destLat et destLng sont requis.' });
     }
 
     if (!['land', 'air', 'sea'].includes(mode)) {
-      return res.status(400).json({ error: 'mode must be "land", "air", or "sea".' });
+      return res.status(400).json({ error: 'Le mode doit être "land", "air" ou "sea".' });
     }
 
     const token = mapboxToken || process.env.MAPBOX_TOKEN || null;
@@ -218,7 +218,7 @@ router.post('/plan', async (req, res) => {
           distanceKm: Math.round(road.distanceKm),
           durationHours: road.durationHours,
           speedKmh: SPEEDS.truck,
-          label: road.distanceKm > 500 ? 'Long-Haul Truck' : 'Road Delivery',
+          label: road.distanceKm > 500 ? 'Poids lourd longue distance' : 'Livraison routière',
           icon: '🚛',
         }],
         transitStops: [],
@@ -234,8 +234,8 @@ router.post('/plan', async (req, res) => {
       const oAirportArr = findNearestAirports(oLat, oLng, 1);
       const dAirportArr = findNearestAirports(dLat, dLng, 1);
 
-      const oAirport = oAirportArr[0] || { name: 'Origin Airport', lat: oLat, lng: oLng, distanceKm: 0 };
-      const dAirport = dAirportArr[0] || { name: 'Destination Airport', lat: dLat, lng: dLng, distanceKm: 0 };
+      const oAirport = oAirportArr[0] || { name: 'Aéroport d’origine', lat: oLat, lng: oLng, distanceKm: 0 };
+      const dAirport = dAirportArr[0] || { name: 'Aéroport de destination', lat: dLat, lng: dLng, distanceKm: 0 };
 
       // Leg 1: Land — Origin → Nearest Airport A
       const leg1Road = await getMapboxRoute(oLng, oLat, oAirport.lng, oAirport.lat, token);
@@ -256,12 +256,12 @@ router.post('/plan', async (req, res) => {
         {
           mode: 'road',
           coordinates: leg1Road.coordinates,
-          from: { lat: oLat, lng: oLng, name: 'Origin' },
+          from: { lat: oLat, lng: oLng, name: 'Origine' },
           to: { lat: oAirport.lat, lng: oAirport.lng, name: oAirport.name },
           distanceKm: Math.round(leg1Road.distanceKm),
           durationHours: leg1Road.durationHours,
           speedKmh: SPEEDS.truck,
-          label: 'Truck to Airport',
+          label: 'Camion vers l’aéroport',
           icon: '🚛',
         },
         {
@@ -272,7 +272,7 @@ router.post('/plan', async (req, res) => {
           distanceKm: Math.round(flightKm),
           durationHours: flightHours,
           speedKmh: SPEEDS.plane,
-          label: 'Cargo Flight',
+          label: 'Vol cargo',
           icon: '✈️',
         },
         {
@@ -283,7 +283,7 @@ router.post('/plan', async (req, res) => {
           distanceKm: Math.round(leg3Road.distanceKm),
           durationHours: leg3Road.durationHours,
           speedKmh: SPEEDS.truck,
-          label: 'Last-Mile Delivery',
+          label: 'Livraison dernier kilomètre',
           icon: '🚛',
         },
       ];
@@ -294,7 +294,7 @@ router.post('/plan', async (req, res) => {
           coords: [oAirport.lng, oAirport.lat],
           type: 'airport',
           waitHours: WAIT.airportBoarding,
-          label: 'Boarding & Security Check',
+          label: 'Embarquement et contrôle de sûreté',
           icon: '🛫',
           iata: oAirport.iata || '',
         },
@@ -303,7 +303,7 @@ router.post('/plan', async (req, res) => {
           coords: [dAirport.lng, dAirport.lat],
           type: 'airport',
           waitHours: WAIT.airportArrival,
-          label: 'Customs & Cargo Unloading',
+          label: 'Douane et déchargement du fret',
           icon: '🛬',
           iata: dAirport.iata || '',
         },
@@ -332,8 +332,8 @@ router.post('/plan', async (req, res) => {
       const oPortArr = findNearestSeaports(oLat, oLng, 1);
       const dPortArr = findNearestSeaports(dLat, dLng, 1);
 
-      const oPort = oPortArr[0] || { name: 'Origin Seaport', lat: oLat, lng: oLng, distanceKm: 0 };
-      const dPort = dPortArr[0] || { name: 'Destination Seaport', lat: dLat, lng: dLng, distanceKm: 0 };
+      const oPort = oPortArr[0] || { name: 'Port d’origine', lat: oLat, lng: oLng, distanceKm: 0 };
+      const dPort = dPortArr[0] || { name: 'Port de destination', lat: dLat, lng: dLng, distanceKm: 0 };
 
       // Leg 1: Land — Origin → Nearest Seaport A
       const leg1Road = await getMapboxRoute(oLng, oLat, oPort.lng, oPort.lat, token);
@@ -354,12 +354,12 @@ router.post('/plan', async (req, res) => {
         {
           mode: 'road',
           coordinates: leg1Road.coordinates,
-          from: { lat: oLat, lng: oLng, name: 'Origin' },
+          from: { lat: oLat, lng: oLng, name: 'Origine' },
           to: { lat: oPort.lat, lng: oPort.lng, name: oPort.name },
           distanceKm: Math.round(leg1Road.distanceKm),
           durationHours: leg1Road.durationHours,
           speedKmh: SPEEDS.truck,
-          label: 'Truck to Seaport',
+          label: 'Camion vers le port',
           icon: '🚛',
         },
         {
@@ -370,7 +370,7 @@ router.post('/plan', async (req, res) => {
           distanceKm: Math.round(seaKm),
           durationHours: seaHours,
           speedKmh: SPEEDS.ship,
-          label: 'Cargo Vessel',
+          label: 'Navire cargo',
           icon: '🚢',
         },
         {
@@ -381,7 +381,7 @@ router.post('/plan', async (req, res) => {
           distanceKm: Math.round(leg3Road.distanceKm),
           durationHours: leg3Road.durationHours,
           speedKmh: SPEEDS.truck,
-          label: 'Last-Mile Delivery',
+          label: 'Livraison dernier kilomètre',
           icon: '🚛',
         },
       ];
@@ -392,7 +392,7 @@ router.post('/plan', async (req, res) => {
           coords: [oPort.lng, oPort.lat],
           type: 'seaport',
           waitHours: WAIT.seaportLoading,
-          label: 'Port Customs & Container Loading',
+          label: 'Douane portuaire et chargement conteneur',
           icon: '🏗️',
         },
         {
@@ -400,7 +400,7 @@ router.post('/plan', async (req, res) => {
           coords: [dPort.lng, dPort.lat],
           type: 'seaport',
           waitHours: WAIT.seaportUnloading,
-          label: 'Port Customs & Unloading',
+          label: 'Douane portuaire et déchargement',
           icon: '🏗️',
         },
       ];
@@ -425,7 +425,7 @@ router.post('/plan', async (req, res) => {
 
   } catch (err) {
     console.error('[routing] Plan error:', err);
-    res.status(500).json({ error: 'Routing plan failed: ' + err.message });
+    res.status(500).json({ error: 'Échec de la planification d’itinéraire : ' + err.message });
   }
 });
 

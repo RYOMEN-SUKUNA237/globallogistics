@@ -4,7 +4,7 @@ import {
   Package, Search, Plus, Pause, Play, Eye, MapPin, Edit2, Trash2,
   CheckCircle, Clock, Truck, RotateCcw, ArrowRight,
 } from 'lucide-react';
-import { Shipment, Courier, ShipmentStatus, STATUS_LABELS, formatDateTime } from './types';
+import { Shipment, Courier, ShipmentStatus, STATUS_LABELS, CARGO_TYPE_LABELS, formatDateTime } from './types';
 import * as api from '../../services/api';
 import PauseModal from './components/PauseModal';
 import CreateShipmentModal from './components/CreateShipmentModal';
@@ -79,7 +79,7 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
       changed(confirm.success);
       setConfirm(null);
     } catch (e: any) {
-      notify(`❌ ${e.message || 'Action failed.'}`);
+      notify(`❌ ${e.message || 'Échec de l’opération.'}`);
     } finally {
       setConfirmBusy(false);
     }
@@ -90,34 +90,34 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
     if (status === 'paused') { setPauseId(s.id); return; }
     const label = STATUS_LABELS[status];
     const messages: Partial<Record<ShipmentStatus, string>> = {
-      'pending': 'The journey is reset: the shipment goes back to waiting for pickup and its progress is cleared.',
-      'picked-up': s.status === 'pending' ? 'The journey starts now and the arrival time is calculated from the route.' : 'The shipment is marked as picked up.',
-      'in-transit': s.isPaused ? 'The hold is lifted and the shipment continues from where it stopped.' : 'The shipment is marked as in transit.',
-      'out-for-delivery': 'The shipment jumps to its final delivery leg.',
-      'delivered': 'The shipment is completed and the courier is released.',
-      'returned': 'The shipment is marked as returned to the sender.',
+      'pending': 'Le trajet est réinitialisé : l’expédition repasse en attente d’enlèvement et sa progression est effacée.',
+      'picked-up': s.status === 'pending' ? 'Le trajet démarre maintenant et l’heure d’arrivée est calculée à partir de l’itinéraire.' : 'L’expédition est marquée comme enlevée.',
+      'in-transit': s.isPaused ? 'La suspension est levée et l’expédition reprend là où elle s’était arrêtée.' : 'L’expédition est marquée comme en transit.',
+      'out-for-delivery': 'L’expédition passe directement à sa phase finale de livraison.',
+      'delivered': 'L’expédition est terminée et le coursier est libéré.',
+      'returned': 'L’expédition est marquée comme retournée à l’expéditeur.',
     };
     setConfirm({
-      title: `Mark ${s.trackingId} as ${label}?`,
-      message: `${messages[status] || ''} The sender and receiver are emailed.`,
-      confirmLabel: `Mark ${label.toLowerCase()}`,
+      title: `Marquer ${s.trackingId} comme « ${label} » ?`,
+      message: `${messages[status] || ''} L’expéditeur et le destinataire seront notifiés par e-mail.`,
+      confirmLabel: `Passer à : ${label.toLowerCase()}`,
       danger: status === 'returned' || status === 'pending',
       run: () => api.shipments.updateStatus(s.trackingId, { status }),
-      success: `✅ ${s.trackingId} is now ${label.toLowerCase()}`,
+      success: `✅ ${s.trackingId} est désormais « ${label.toLowerCase()} »`,
     });
   };
 
   const requestDelete = (s: Shipment) => {
     setConfirm({
-      title: `Delete ${s.trackingId}?`,
-      message: 'The shipment and its tracking history are permanently removed. Customers will no longer be able to track it.',
-      confirmLabel: 'Delete shipment',
+      title: `Supprimer ${s.trackingId} ?`,
+      message: 'L’expédition et tout son historique de suivi seront supprimés définitivement. Les clients ne pourront plus la suivre.',
+      confirmLabel: 'Supprimer l’expédition',
       danger: true,
       run: async () => {
         await api.shipments.delete(s.trackingId);
         if (detailId === s.id) setDetailId(null);
       },
-      success: `🗑️ ${s.trackingId} deleted`,
+      success: `🗑️ ${s.trackingId} supprimée`,
     });
   };
 
@@ -144,11 +144,11 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#0a192f]">Shipment Management</h2>
-          <p className="text-sm text-gray-500">{shipments.length} total shipments</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0a192f]">Gestion des expéditions</h2>
+          <p className="text-sm text-gray-500">{shipments.length} expédition{shipments.length > 1 ? 's' : ''} au total</p>
         </div>
         <button onClick={() => setShowCreate(true)} className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-500 flex items-center gap-2 self-start sm:self-auto">
-          <Plus size={16} /> Create Shipment
+          <Plus size={16} /> Créer une expédition
         </button>
       </div>
 
@@ -170,12 +170,12 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input type="text" value={search} onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by tracking ID, sender, receiver, city or courier…"
+            placeholder="Rechercher par n° de suivi, expéditeur, destinataire, ville ou coursier…"
             className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:border-[#0a192f] focus:ring-1 focus:ring-[#0a192f] outline-none" />
         </div>
         {(search || statusFilter !== 'all') && (
           <button onClick={() => { onSearchChange(''); setStatusFilter('all'); }} className="px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50">
-            Clear filters
+            Réinitialiser les filtres
           </button>
         )}
       </div>
@@ -185,11 +185,11 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
           <table className="w-full">
             <thead>
               <tr className="bg-gray-50/80 border-b border-gray-100">
-                <th className="text-left px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Tracking ID</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">Route</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Courier</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">Progress</th>
+                <th className="text-left px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">N° de suivi</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">Itinéraire</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Coursier</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Statut</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">Progression</th>
                 <th className="text-right px-4 sm:px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
@@ -201,7 +201,7 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
                   <tr key={s.id} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-4 sm:px-6 py-4">
                       <button onClick={() => setDetailId(s.id)} className="text-sm font-mono font-medium text-[#0a192f] hover:text-blue-600">{s.trackingId}</button>
-                      <p className="text-xs text-gray-400">{modesOf(s)} {s.type} · {s.weight}</p>
+                      <p className="text-xs text-gray-400">{modesOf(s)} {CARGO_TYPE_LABELS[s.type] || s.type} · {s.weight}</p>
                     </td>
                     <td className="px-4 py-4 hidden md:table-cell">
                       <div className="flex items-center gap-1.5 text-sm text-gray-600">
@@ -209,12 +209,12 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
                         <ArrowRight size={12} className="text-gray-400 flex-shrink-0" />
                         <span className="truncate max-w-[130px]" title={s.destination}>{s.destination}</span>
                       </div>
-                      <p className="text-[11px] text-gray-400">{finished ? `Completed ${formatDateTime(s.raw.actual_delivery)}` : `ETA ${formatDateTime(s.estimatedDelivery)}`}</p>
+                      <p className="text-[11px] text-gray-400">{finished ? `Terminée le ${formatDateTime(s.raw.actual_delivery)}` : `Arrivée est. ${formatDateTime(s.estimatedDelivery)}`}</p>
                     </td>
                     <td className="px-4 py-4 hidden lg:table-cell"><p className="text-sm text-gray-600">{s.courierName}</p></td>
                     <td className="px-4 py-4">
                       <select value={s.status} onChange={(e) => requestStatus(s, e.target.value as ShipmentStatus)}
-                        aria-label={`Status of ${s.trackingId}`}
+                        aria-label={`Statut de ${s.trackingId}`}
                         className={`px-2.5 py-1 text-xs font-medium rounded-full border-0 cursor-pointer outline-none ${conf.color}`}>
                         {(Object.keys(STATUS_LABELS) as ShipmentStatus[]).map((st) => <option key={st} value={st}>{STATUS_LABELS[st]}</option>)}
                       </select>
@@ -230,21 +230,21 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
                     </td>
                     <td className="px-4 sm:px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => setDetailId(s.id)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="View details"><Eye size={16} /></button>
-                        <button onClick={() => setEditId(s.id)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-blue-600" title="Edit"><Edit2 size={16} /></button>
+                        <button onClick={() => setDetailId(s.id)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-[#0a192f]" title="Voir les détails"><Eye size={16} /></button>
+                        <button onClick={() => setEditId(s.id)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-blue-600" title="Modifier"><Edit2 size={16} /></button>
                         {!finished && s.status !== 'pending' && (
-                          <button onClick={() => setPauseId(s.id)} className={`p-2 hover:bg-gray-100 rounded-lg ${s.isPaused ? 'text-green-600' : 'text-amber-500'}`} title={s.isPaused ? 'Resume' : 'Pause'}>
+                          <button onClick={() => setPauseId(s.id)} className={`p-2 hover:bg-gray-100 rounded-lg ${s.isPaused ? 'text-green-600' : 'text-amber-500'}`} title={s.isPaused ? 'Reprendre' : 'Suspendre'}>
                             {s.isPaused ? <Play size={16} /> : <Pause size={16} />}
                           </button>
                         )}
-                        <button onClick={() => requestDelete(s)} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600" title="Delete"><Trash2 size={16} /></button>
+                        <button onClick={() => requestDelete(s)} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600" title="Supprimer"><Trash2 size={16} /></button>
                       </div>
                     </td>
                   </tr>
                 );
               })}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-400">No shipments found.</td></tr>
+                <tr><td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-400">Aucune expédition trouvée.</td></tr>
               )}
             </tbody>
           </table>
@@ -255,7 +255,7 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
         open={showCreate}
         couriers={couriers}
         onClose={() => setShowCreate(false)}
-        onCreated={(id) => { setShowCreate(false); changed(`📦 Shipment ${id || ''} created`); }}
+        onCreated={(id) => { setShowCreate(false); changed(`📦 Expédition ${id || ''} créée`); }}
       />
 
       <ShipmentDetailModal
@@ -278,10 +278,10 @@ const Shipments: React.FC<ShipmentsProps> = ({ shipments, couriers, onRefresh, s
             <h3 className="text-base font-bold text-[#0a192f]">{confirm.title}</h3>
             <p className="text-sm text-gray-600">{confirm.message}</p>
             <div className="flex gap-3">
-              <button onClick={() => setConfirm(null)} disabled={confirmBusy} className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-50">Cancel</button>
+              <button onClick={() => setConfirm(null)} disabled={confirmBusy} className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-50">Annuler</button>
               <button onClick={runConfirm} disabled={confirmBusy}
                 className={`flex-1 px-4 py-2 text-white text-sm font-medium rounded-lg disabled:opacity-50 ${confirm.danger ? 'bg-red-600 hover:bg-red-500' : 'bg-[#0a192f] hover:bg-[#112d57]'}`}>
-                {confirmBusy ? 'Working…' : confirm.confirmLabel}
+                {confirmBusy ? 'En cours…' : confirm.confirmLabel}
               </button>
             </div>
           </div>

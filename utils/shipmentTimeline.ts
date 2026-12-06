@@ -228,10 +228,10 @@ export function planFromShipment(s: ShipmentLike): Plan {
     const hours = Number(s.route_duration) > 0 ? Number(s.route_duration) / 3600 : lineMetrics(coords).total / 60;
     rawSegments = [{
       mode: 'road', coordinates: coords,
-      from: { name: s.origin || 'Origin', coords: coords[0] },
+      from: { name: s.origin || 'Origine', coords: coords[0] },
       to: { name: s.destination || 'Destination', coords: coords[coords.length - 1] },
       distanceKm: Math.round(lineMetrics(coords).total), durationHours: hours, speedKmh: 0,
-      label: 'Road transport', icon: '🚛',
+      label: 'Transport routier', icon: '🚛',
     }];
     rawStops = [];
   }
@@ -245,7 +245,7 @@ export function planFromShipment(s: ShipmentLike): Plan {
         ...seg,
         mode: seg.mode || 'road',
         durationHours: Number(seg.durationHours) || 0,
-        from: { ...(seg.from || {}), name: seg.from?.name || 'Origin', coords: pointCoords(seg.from) || first },
+        from: { ...(seg.from || {}), name: seg.from?.name || 'Origine', coords: pointCoords(seg.from) || first },
         to: { ...(seg.to || {}), name: seg.to?.name || 'Destination', coords: pointCoords(seg.to) || last },
       };
     });
@@ -327,7 +327,7 @@ export function stateAt(plan: Plan, tl: Timeline, elapsedHours: number): Vehicle
   if (phase.type === 'hold') {
     const seg = plan.segments[0];
     return {
-      ...base, kind: 'stop', mode: 'hold', role: 'processing', label: 'Processing at origin facility', icon: '🏭',
+      ...base, kind: 'stop', mode: 'hold', role: 'processing', label: "Traitement au centre d'origine", icon: '🏭',
       name: seg.from.name, position: seg.from.coords, bearing: 0,
     };
   }
@@ -421,12 +421,12 @@ export function phaseRows(plan: Plan, tl: Timeline): PhaseRow[] {
   const rows: PhaseRow[] = [];
   tl.phases.forEach((p, i) => {
     if (p.type === 'hold') {
-      rows.push({ key: `h${i}`, icon: '🏭', title: 'Processing at origin facility', subtitle: plan.segments[0]?.from.name || '', startHours: p.startHours, endHours: p.endHours, kind: 'hold', mode: 'hold' });
+      rows.push({ key: `h${i}`, icon: '🏭', title: "Traitement au centre d'origine", subtitle: plan.segments[0]?.from.name || '', startHours: p.startHours, endHours: p.endHours, kind: 'hold', mode: 'hold' });
       return;
     }
     if (p.type === 'move') {
       const seg = plan.segments[p.index];
-      const title = seg.label.replace(/ \(shift \d+\/\d+\)$/, '');
+      const title = seg.label.replace(/ \((?:shift|relais) \d+\/\d+\)$/, '');
       const last = rows[rows.length - 1];
       if (last && last.kind === 'move' && last.mode === 'road' && seg.mode === 'road' && last.title === title) {
         last.endHours = p.endHours;
@@ -454,9 +454,9 @@ export function formatHours(h: number): string {
   const d = Math.floor(mins / 1440);
   const hr = Math.floor((mins % 1440) / 60);
   const m = mins % 60;
-  if (d > 0) return `${d}d ${hr}h`;
-  if (hr > 0) return `${hr}h ${m}m`;
-  return `${m}m`;
+  if (d > 0) return `${d}j ${hr}h`;
+  if (hr > 0) return `${hr}h ${m}min`;
+  return `${m}min`;
 }
 
 /** Everything the UI needs about a shipment right now. */

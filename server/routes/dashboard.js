@@ -50,7 +50,7 @@ router.get('/stats', authMiddleware, async (req, res) => {
     });
   } catch (err) {
     console.error('Dashboard stats error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -70,7 +70,7 @@ router.get('/recent-activity', authMiddleware, async (req, res) => {
     res.json({ activity });
   } catch (err) {
     console.error('Recent activity error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -81,7 +81,7 @@ router.get('/top-couriers', authMiddleware, async (req, res) => {
     res.json({ couriers });
   } catch (err) {
     console.error('Top couriers error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -94,7 +94,7 @@ router.get('/notifications', authMiddleware, async (req, res) => {
     res.json({ notifications, unreadCount: parseInt(count) });
   } catch (err) {
     console.error('Notifications error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -103,10 +103,10 @@ router.get('/notifications', authMiddleware, async (req, res) => {
 router.patch('/notifications/read-all', authMiddleware, async (req, res) => {
   try {
     await pool.query('UPDATE notifications SET is_read = TRUE WHERE is_read = FALSE');
-    res.json({ message: 'All notifications marked as read.' });
+    res.json({ message: 'Toutes les notifications ont été marquées comme lues.' });
   } catch (err) {
     console.error('Mark all read error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -114,10 +114,10 @@ router.patch('/notifications/read-all', authMiddleware, async (req, res) => {
 router.patch('/notifications/:id/read', authMiddleware, async (req, res) => {
   try {
     await pool.query('UPDATE notifications SET is_read = TRUE WHERE id = $1', [req.params.id]);
-    res.json({ message: 'Notification marked as read.' });
+    res.json({ message: 'Notification marquée comme lue.' });
   } catch (err) {
     console.error('Mark notification read error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -135,7 +135,7 @@ router.get('/active-map', authMiddleware, async (req, res) => {
     res.json({ shipments });
   } catch (err) {
     console.error('Active map error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
