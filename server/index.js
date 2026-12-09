@@ -96,7 +96,18 @@ app.get('/', (req, res) => {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0', name: 'API Global Express Logistics' });
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    version: '2.0.0',
+    name: 'API Global Express Logistics',
+    env: {
+      hasJwtSecret: !!(process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 32),
+      hasSupabaseUrl: !!process.env.SUPABASE_URL,
+      hasSupabaseKey: !!(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY),
+      hasDatabaseUrl: !!(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL),
+    },
+  });
 });
 
 // 404 handler — don't reflect the URL back (prevents reflected content attacks)

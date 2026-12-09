@@ -7,7 +7,6 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { parse } = require('csv-parse/sync');
 
 // ─── Haversine Distance (km) ──────────────────────────────────────────────────
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -26,6 +25,7 @@ let airports = [];   // { name, iata, icao, lat, lng, type, country }
 let seaports = [];   // { name, lat, lng, country, harborSize }
 
 function loadAirports() {
+  const { parse } = require('csv-parse/sync');
   const csvPath = path.join(__dirname, '../../public/world-airports.csv');
   if (!fs.existsSync(csvPath)) {
     console.warn('[hubLoader] world-airports.csv not found at', csvPath);
@@ -57,6 +57,7 @@ function loadAirports() {
 }
 
 function loadSeaports() {
+  const { parse } = require('csv-parse/sync');
   const csvPath = path.join(__dirname, '../../public/UpdatedPub150.csv');
   if (!fs.existsSync(csvPath)) {
     console.warn('[hubLoader] UpdatedPub150.csv not found at', csvPath);

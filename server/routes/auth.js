@@ -89,6 +89,10 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    if (!supabase) {
+      return res.status(500).json({ error: 'Configuration Supabase manquante sur le serveur (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).' });
+    }
+
     // Authenticate via Supabase Auth
     const { data, error } = await supabase.auth.signInWithPassword({
       email: username,

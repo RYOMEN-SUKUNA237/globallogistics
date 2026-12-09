@@ -5,7 +5,9 @@ require('dotenv').config();
 const SECRET = process.env.JWT_SECRET;
 if (!SECRET || SECRET.length < 32) {
   console.error('FATAL: JWT_SECRET must be set in .env and be at least 32 characters.');
-  process.exit(1);
+  if (!process.env.VERCEL && process.env.NODE_ENV !== 'production') {
+    process.exit(1);
+  }
 }
 
 /**
@@ -59,26 +61,28 @@ async function authMiddleware(req, res, next) {
   }
 
   // ── 1. Try Supabase token verification ──────────────────────────────
-  try {
-    const { data: { user }, error } = await supabase.auth.getUser(token);
+  if (supabase) {
+    try {
+      const { data: { user }, error } = await supabase.auth.getUser(token);
 
-    if (!error && user) {
-      if (!isAllowedAdmin(user)) return forbidden(res);
-      req.user = {
-        id: user.id,
-        email: user.email,
-        role: 'admin',
-      };
-      return next();
+      if (!error && user) {
+        if (!isAllowedAdmin(user)) return forbidden(res);
+        req.user = {
+          id: user.id,
+          email: user.email,
+          role: 'admin',
+        };
+        return next();
+      }
+    } catch (_supaErr) {
+      // Supabase call failed — try refresh or fall through to JWT
     }
-  } catch (_supaErr) {
-    // Supabase call failed — try refresh or fall through to JWT
   }
 
   // ── 2. Try token refresh using X-Refresh-Token header ───────────────
   //    Frontend sends this header when it knows the access token may be stale.
   const refreshToken = req.headers['x-refresh-token'];
-  if (refreshToken) {
+  if (refreshToken && supabase) {
     try {
       const { data, error: refreshErr } = await supabase.auth.refreshSession({
         refresh_token: refreshToken,
@@ -103,6 +107,9 @@ async function authMiddleware(req, res, next) {
   }
 
   // ── 3. Fallback: Legacy HS256 JWT (long-lived, no expiry issues) ─────
+  if (!SECRET || SECRET.length < 32) {
+    return res.status(500).json({ error: 'Configuration serveur incomplète : JWT_SECRET manquant.' });
+  }
   try {
     const decoded = jwt.verify(token, SECRET, { algorithms: ['HS256'] });
     req.user = decoded;
